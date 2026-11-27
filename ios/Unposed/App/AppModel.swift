@@ -1,0 +1,100 @@
+import Foundation
+import Observation
+import Supabase
+
+enum Phase: Equatable {
+  case loading
+  case misconfigured
+  case splash
+  case signIn
+  case setup
+  case location     // konum izni istenir (ilk kez)
+  case locationWall // izin verilmedi: geçilemeyen açıklama ekranı
+  case main
+}
+
+/// Uygulamanın tek durum kaynağı: oturum, profil, etkin kare, bakiye ve uzaktan ayarlar.
+@MainActor
+@Observable
+final class AppModel {
+  var phase: Phase = .loading
+  var state: AppState?
+  var toast: Toast?
+  var cameraOpen = false
+  /// Bir bildirimden sekme değiştirmek için (ör. "Sohbete başla").
+  var requestedTab: MainTab?
+  /// Sunucuyla değişen her şeyde artar; ekranlar buna bakıp yenilenir.
+  var revision = 0
+
+  let location = LocationService()
+  private var authTask: Task<Void, Never>?
+
+  var profile: Profile? { state?.profile }
+  var activePhoto: ActivePhoto? {
+    guard let p = state?.activePhoto, p.expiresAt > .now else { return nil }
+    return p
+  }
+  var config: RemoteConfig { state?.config ?? RemoteConfig() }
+
+  func start() {
+    guard Backend.configured else { phase = .misconfigured; return }
+    authTask = Task { [weak self] in
+      for await (event, session) in Backend.client.auth.authStateChanges {
+        guard let self else { return }
+        switch event {
+        case .initialSession, .signedIn:
+          if session != nil { await self.refresh() } else if self.phase == .loading { self.phase = .splash }
+        case .signedOut:
+          self.state = nil
+          self.phase = .signIn
+        default: break
+        }
+      }
+    }
+  }
+
+  /// Sunucudaki duruma göre doğru ekrana yönlendirir.
+  func refresh() async {
+    do {
+      apply(try await API.myState())
+    } catch {
+      if case .server(code: "not_authenticated") = AppError.from(error) {
+        await signOut()
+        phase = .signIn
+        return
+      }
+      show(AppError.from(error).localizedDescription)
+      if phase == .loading { phase = .signIn }
+    }
+  }
+
+  func apply(_ s: AppState) {
+    state = s
+    revision += 1
+    guard let p = s.profile else { phase = .setup; return }
+    if p.homeCity == nil {
+      if phase != .locationWall { phase = location.isDenied ? .locationWall : .location }
+      return
+    }
+    if phase != .main { phase = .main }
+  }
+
+  func signOut() async {
+    try? await Backend.client.auth.signOut()
+  }
+
+  func show(_ message: String, action: String? = nil, perform: (() -> Void)? = nil) {
+    toast = Toast(message: message, actionTitle: action, action: perform)
+  }
+
+  /// Konum izni varsa şehri sunucuya bildirir. Şehir değişirse kare de yeni şehrin akışına taşınır (sunucuda).
+  func updateCity(announce: Bool) async throws {
+    let fix = try await location.currentCity()
+    let s = try await API.setLocation(lat: fix.latitude, lon: fix.longitude, area: fix.area)
+    let before = profile?.homeCity
+    apply(s)
+    if announce || (before != nil && before != s.profile?.homeCity), let c = s.profile?.homeCity {
+      show("Şehrin \(c.name) olarak ayarlandı.")
+    }
+  }
+}
