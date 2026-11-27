@@ -1,0 +1,69 @@
+# Unposed — Uygulama Profili
+# Ortak hizmetler (legal-docs, support-kb, store-listing...) bu dosyayı okur.
+# Değiştirdiğinde ilgili metinleri güncellemek için legal-reviewer'ı çalıştır.
+
+profile_date: "2026-11-27"
+
+app:
+  name: "Unposed"
+  slug: "unposed"
+  one_liner: ""            # Tek cümlelik değer önerisi
+  category: ""             # Mağaza kategorisi
+  platforms: []            # ios, android, web
+  bundle_ids:
+    ios: ""
+    android: ""
+  website: ""
+
+company:
+  legal_name: ""           # ZORUNLU: ticaret sicilindeki tam unvan (ör. "... A.Ş." / "... Ltd. Şti."). Marka adı yetmez.
+  address: ""              # ZORUNLU: tescilli adres
+  mersis_no: ""
+  kvkk_contact: ""         # KVKK başvurularının yapılacağı e-posta / KEP / posta adresi
+  verbis_registered: ""    # evet | hayır | muaf — boşsa avukata sorulur
+  eu_representative: ""    # markets içinde EU varsa: GDPR md.27 AB temsilcisi (ad + iletişim) ya da "gerekmiyor: <gerekçe>"
+  jurisdiction: "Türkiye, İstanbul mahkemeleri"   # Tüketicinin kendi ülkesindeki emredici haklarını kaldırmaz
+  legal_reviewer: ""       # Metinleri onaylayacak avukat / hukuk bürosu
+
+audience:
+  primary: ""              # Kim, hangi problem
+  min_age: 18
+markets: []                # ör. [TR, EU, US]
+languages: []              # ör. [tr, en]
+
+brand:
+  voice: ""                # Boşsa studio-standards varsayılanı
+  address_form: "sen"      # sen | siz
+  emoji: false
+
+monetization:
+  model: ""                # subscription | one_time | freemium_iap | ads | hybrid
+  products: []             # - {id: "", type: "subscription", period: "yearly", trial_days: 7}
+  payment_provider: ""     # ör. RevenueCat, StoreKit, Play Billing, Stripe
+  ads_networks: []
+
+data:
+  account_required: false
+  collected: []
+  # - {type: "E-posta", purpose: "Hesap oluşturma", legal_basis: "Sözleşme", retention: "Hesap silinene kadar"}
+  third_party_sdks: []
+  # - {name: "Firebase Analytics", purpose: "Kullanım analizi", data: "Cihaz kimliği, etkileşim", region: "ABD"}
+  sensitive_categories: []      # konum | sağlık | finans | biyometrik | diğer özel nitelikli — varsa ayrı açık rıza gerekir
+  user_generated_content: false # Kullanıcılar başkalarının göreceği içerik paylaşıyor mu
+  transfers_abroad: false       # Veri Türkiye dışına çıkıyor mu (yurt dışı sunuculu her SDK = evet)
+  transfer_basis: ""            # ör. "standart sözleşme", "açık rıza", "yeterlilik kararı" — boşsa avukata sorulur
+  tracking_across_apps: false   # iOS ATT gerekir mi
+  ai_features: []               # - {provider: "", data_sent: "", used_for_training: false}
+  deletion_method: ""           # ZORUNLU: ör. "Ayarlar > Hesap > Hesabı Sil"
+  deletion_url: ""              # Google Play'in istediği, uygulama dışından erişilen hesap silme sayfası
+
+support:
+  email: ""
+  channels: []             # email, in-app, web-form
+  hours: ""
+
+metrics:
+  core_action: ""          # Ana değer aksiyonu (analytics core_action_completed)
+  north_star: ""
+
+competitors: []
