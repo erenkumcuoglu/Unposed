@@ -125,7 +125,7 @@ fun RoundIconButton(icon: ImageVector, label: String, plain: Boolean = false, mo
     modifier
       .size(44.dp)
       .clip(CircleShape)
-      .then(if (plain) Modifier else Modifier.background(Color(0x99302A27)))
+      .then(if (plain) Modifier else Modifier.background(Palette.raised.copy(alpha = 0.6f)))
       .clickable(role = Role.Button, onClick = onClick)
       .semantics { contentDescription = label },
     contentAlignment = Alignment.Center,
@@ -253,6 +253,37 @@ fun EmptyCard(title: String, message: String, modifier: Modifier = Modifier, act
     Text(title, style = Typo.display(18f), color = Palette.paper)
     Text(message, style = Typo.body(15f), color = Palette.muted)
     if (actions != null) Box(Modifier.padding(top = 10.dp)) { actions() }
+  }
+}
+
+/**
+ * Amblem "B · Çember" (karar 2026-11-28): kapanmamış halka (kalan süre) ve ucunda nokta (şu an).
+ * 100 birimlik kutu: halka r30 · çizgi 13 · yuvarlak uç · saat 12'den saat yönünde 132 birim; nokta (28.8, 28.8) r8.
+ * Halka zemine göre paper ya da ink; nokta accent. En küçük boyut 20 dp. Döndürme, halkayı kapatma.
+ */
+@Composable
+fun Emblem(size: Dp = 40.dp, ring: Color = Palette.paper, dot: Color = Palette.accent, modifier: Modifier = Modifier) {
+  androidx.compose.foundation.Canvas(modifier.size(size).semantics { }) {
+    val k = this.size.width / 100f
+    val sweep = (132f / (2f * Math.PI.toFloat() * 30f)) * 360f
+    drawArc(
+      ring, -90f, sweep, false,
+      topLeft = androidx.compose.ui.geometry.Offset(20f * k, 20f * k), size = androidx.compose.ui.geometry.Size(60f * k, 60f * k),
+      style = androidx.compose.ui.graphics.drawscope.Stroke(13f * k, cap = androidx.compose.ui.graphics.StrokeCap.Round),
+    )
+    drawCircle(dot, 8f * k, androidx.compose.ui.geometry.Offset(28.8f * k, 28.8f * k))
+  }
+}
+
+/** Amblemli logotip (koyu zeminde): amblem + "unposed.". */
+@Composable
+fun Logo(size: Float = 34f, modifier: Modifier = Modifier) {
+  Row(
+    modifier.semantics(mergeDescendants = true) { contentDescription = "Unposed" },
+    verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy((size * 0.22f).dp),
+  ) {
+    Emblem((size * 1.07f).dp)
+    Wordmark(size)
   }
 }
 

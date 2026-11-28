@@ -53,7 +53,7 @@ fun SignInScreen() {
   val app = LocalApp.current
   var busy by remember { mutableStateOf(false) }
   Column(Modifier.fillMaxSize().padding(horizontal = 24.dp).padding(top = 48.dp, bottom = 16.dp)) {
-    Wordmark()
+    com.omegadijital.unposed.design.Logo()
     Spacer(Modifier.weight(1f))
     Text("Tek dokunuşla içeridesin.", style = Typo.display(38f), color = Palette.paper, modifier = Modifier.padding(bottom = 12.dp))
     Text(

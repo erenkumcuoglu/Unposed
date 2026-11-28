@@ -20,7 +20,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalContext
@@ -29,8 +29,9 @@ import androidx.compose.ui.unit.dp
 import com.omegadijital.unposed.design.Palette
 
 /**
- * Konum ekranının arka planı: koyu, sade bir şehir haritası çizimi (gerçek harita değil). iOS MapIllustration ile aynı.
- * Ortada yaklaşık konumu anlatan geniş bir halka ve atan bir iğne: "tam konum değil, şehrin".
+ * Konum ekranının arka planı: sade bir şehir haritası çizimi (gerçek harita değil). Yalnızca tasarım sistemi tokenları:
+ * zemin ink, su surface, park raised, sokaklar line. Ortada markanın motifi: süre halkası (LifeRing) ve "şu an" noktası
+ * (amblemdeki accent nokta). Halka yaklaşık konumu anlatır: tam konum değil, şehrin. iOS MapIllustration ile aynı.
  */
 @Composable
 fun MapIllustration(modifier: Modifier = Modifier) {
@@ -39,24 +40,19 @@ fun MapIllustration(modifier: Modifier = Modifier) {
   val phase by rememberInfiniteTransition(label = "pulse").animateFloat(
     0f, 1f, infiniteRepeatable(tween(2400, easing = LinearEasing), RepeatMode.Restart), label = "p",
   )
-  Box(modifier.fillMaxSize().background(Color(0xFF15110F)).clearAndSetSemantics { }) {
+  Box(modifier.fillMaxSize().background(Palette.ink).clearAndSetSemantics { }) {
     Canvas(Modifier.fillMaxSize()) {
       drawMap()
       val pin = Offset(size.width * 0.52f, size.height * 0.34f)
-      val r = 110.dp.toPx()
-      drawCircle(Palette.accent.copy(alpha = 0.10f), r, pin)
-      drawCircle(
-        Palette.accent.copy(alpha = 0.35f), r - 0.75.dp.toPx(), pin,
-        style = Stroke(1.5.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(5.dp.toPx(), 6.dp.toPx()))),
-      )
+      // LifeRing motifi: line izi, accent yay (%70), yuvarlak uç, saat 12'den
+      val r = 110.dp.toPx() - 2.dp.toPx()
+      val ring = Stroke(4.dp.toPx(), cap = StrokeCap.Round)
+      drawCircle(Palette.line, r, pin, style = Stroke(4.dp.toPx()))
+      drawArc(Palette.accent, -90f, 252f, false, Offset(pin.x - r, pin.y - r), Size(r * 2, r * 2), style = ring)
+      // "şu an" noktası ve yayılan halka
       val p = if (reduce) 0.4f else phase
-      drawCircle(Palette.accent.copy(alpha = 0.5f * (1 - p)), (20 + 70 * p).dp.toPx(), pin, style = Stroke(2.dp.toPx()))
-      // İğne
-      val head = Offset(pin.x, pin.y - 22.dp.toPx())
-      val pr = 20.dp.toPx()
-      drawCircle(Color.Black.copy(alpha = 0.35f), pr, head + Offset(0f, 4.dp.toPx()))
-      drawCircle(Palette.accent, pr, head)
-      drawCircle(Palette.accentInk, 6.dp.toPx(), head)
+      drawCircle(Palette.accent.copy(alpha = 0.5f * (1 - p)), (11 + 45 * p).dp.toPx(), pin, style = Stroke(2.dp.toPx()))
+      drawCircle(Palette.accent, 11.dp.toPx(), pin)
       // Alttaki pencereye doğru kararır.
       drawRect(Brush.verticalGradient(0.45f to Color.Transparent, 0.8f to Palette.ink.copy(alpha = 0.95f)))
     }
@@ -75,12 +71,12 @@ private fun DrawScope.drawMap() {
     cubicTo(w * 1.08f, h * 0.30f, w * 0.80f, h * 0.12f, w * 0.86f, -10f)
     close()
   }
-  drawPath(water, Color(0xFF1B2630))
+  drawPath(water, Palette.surface)
   // Parklar
   val d = density
   for ((x, y, r) in listOf(Triple(0.18f, 0.22f, 46f), Triple(0.38f, 0.62f, 34f), Triple(0.55f, 0.10f, 26f))) {
     val rr = r * d
-    drawOval(Color(0xFF1C2219), Offset(w * x - rr, h * y - rr * 0.7f), Size(rr * 2, rr * 1.4f))
+    drawOval(Palette.raised, Offset(w * x - rr, h * y - rr * 0.7f), Size(rr * 2, rr * 1.4f))
   }
   // Ara sokaklar: hafif eğik bir ızgara (sabit tohum, her açılışta aynı)
   var state = 7L
@@ -97,12 +93,12 @@ private fun DrawScope.drawMap() {
     val x = w * i / 8f + rnd(-12f, 12f) * d
     minor.moveTo(x, -20f); minor.lineTo(x + rnd(-40f, 40f) * d, h + 20)
   }
-  drawPath(minor, Palette.paper.copy(alpha = 0.06f), style = Stroke(1.dp.toPx()))
+  drawPath(minor, Palette.line.copy(alpha = Palette.line.alpha * 0.5f), style = Stroke(1.dp.toPx()))
   // Ana yollar
   val major = Path().apply {
     moveTo(-20f, h * 0.40f); cubicTo(w * 0.25f, h * 0.30f, w * 0.45f, h * 0.42f, w * 0.72f, h * 0.30f)
     moveTo(w * 0.30f, -20f); cubicTo(w * 0.40f, h * 0.35f, w * 0.20f, h * 0.70f, w * 0.45f, h + 20)
     moveTo(w * 0.66f, h * 0.52f); lineTo(w * 0.98f, h * 0.48f) // köprü
   }
-  drawPath(major, Palette.paper.copy(alpha = 0.14f), style = Stroke(3.dp.toPx()))
+  drawPath(major, Palette.line, style = Stroke(3.dp.toPx()))
 }

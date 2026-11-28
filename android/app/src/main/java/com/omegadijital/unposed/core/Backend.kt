@@ -61,6 +61,7 @@ sealed class AppError(message: String?) : Exception(message) {
         "upload_missing" -> "Kare yüklenemedi. Yeniden dene."
         "caption_locked" -> "Bu karenin notu zaten yazıldı."
         "note_too_long" -> "Not en fazla 140 karakter olabilir."
+        "note_contact" -> ContactFilter.MESSAGE
         "insufficient_credits" -> "Bunun için yeterli kredin yok."
         "awaiting_reply" -> "Yanıt gelene kadar tek mesaj hakkın var."
         "no_media_first" -> "Eşleşmeden atılan ilk mesajda fotoğraf gönderilemez."

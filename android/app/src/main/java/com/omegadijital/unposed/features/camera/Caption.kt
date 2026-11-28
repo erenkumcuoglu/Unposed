@@ -61,6 +61,7 @@ import kotlinx.coroutines.launch
 fun CaptionComposer(mood: Mood?, onMood: (Mood?) -> Unit, note: String, onNote: (String) -> Unit, onPhoto: Boolean = true, sidePadding: Int = 18) {
   val focus = LocalFocusManager.current
   val bg = if (onPhoto) Palette.surface.copy(alpha = 0.85f) else Palette.surface
+  val blocked = remember(note) { com.omegadijital.unposed.core.ContactFilter.containsContact(note) }
   Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
     Row(
       Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = sidePadding.dp),
@@ -82,7 +83,7 @@ fun CaptionComposer(mood: Mood?, onMood: (Mood?) -> Unit, note: String, onNote: 
     }
     val shape = RoundedCornerShape(16.dp)
     Row(
-      Modifier.padding(horizontal = sidePadding.dp).fillMaxWidth().clip(shape).background(bg).border(1.dp, Palette.line, shape)
+      Modifier.padding(horizontal = sidePadding.dp).fillMaxWidth().clip(shape).background(bg).border(1.dp, if (blocked) Palette.danger else Palette.line, shape)
         .padding(horizontal = 14.dp, vertical = 11.dp),
       verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
@@ -101,22 +102,26 @@ fun CaptionComposer(mood: Mood?, onMood: (Mood?) -> Unit, note: String, onNote: 
       )
       Text("${140 - note.length}", style = Typo.body(12f).monospacedDigits(), color = Palette.muted)
     }
+    if (blocked) Text(
+      com.omegadijital.unposed.core.ContactFilter.MESSAGE, style = Typo.body(12.5f, FontWeight.Medium), color = Palette.danger,
+      modifier = Modifier.padding(horizontal = (sidePadding + 4).dp),
+    )
   }
 }
 
-/** Karenin üstünde duygu etiketi (çıkartma gibi, hafif eğik). */
+/** Karenin üstünde duygu etiketi: paper kapsül, shadow-toast. */
 @Composable
 fun MoodSticker(mood: Mood, modifier: Modifier = Modifier, compact: Boolean = false) {
   Row(
-    modifier.rotate(if (compact) 0f else -6f)
-      .shadow(6.dp, CircleShape, ambientColor = Color.Black, spotColor = Color.Black)
+    modifier.height(if (compact) 26.dp else 36.dp)
+      .shadow(16.dp, CircleShape, ambientColor = Color.Black, spotColor = Color.Black) // shadow-toast
       .clip(CircleShape).background(Palette.paper)
-      .padding(PaddingValues(horizontal = if (compact) 5.dp else 12.dp, vertical = if (compact) 3.dp else 7.dp))
+      .padding(PaddingValues(horizontal = if (compact) 5.dp else 13.dp))
       .clearAndSetSemantics { contentDescription = "Duygu: ${mood.label}" },
     verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(if (compact) 0.dp else 6.dp),
   ) {
     Text(mood.emoji, fontSize = if (compact) 15.sp else 21.sp)
-    if (!compact) Text(mood.label, style = Typo.body(14f, FontWeight.SemiBold), color = Palette.ink)
+    if (!compact) Text(mood.label, style = Typo.body(13.5f, FontWeight.Medium), color = Palette.ink)
   }
 }
 
@@ -134,7 +139,7 @@ fun CaptionSheet(onDismiss: () -> Unit) {
       Text("Kareni açan herkes görür. Bu kare için bir kez yazılır, sonra değiştirilemez.", style = Typo.body(15f), color = Palette.muted)
       CaptionComposer(mood, { mood = it }, note, { note = it }, onPhoto = false, sidePadding = 0)
       PillButton(
-        "Ekle", Modifier.fillMaxWidth(), PillKind.Accent, busy = busy, enabled = mood != null || note.isNotBlank(),
+        "Ekle", Modifier.fillMaxWidth(), PillKind.Accent, busy = busy, enabled = (mood != null || note.isNotBlank()) && !com.omegadijital.unposed.core.ContactFilter.containsContact(note),
       ) {
         busy = true
         scope.launch {

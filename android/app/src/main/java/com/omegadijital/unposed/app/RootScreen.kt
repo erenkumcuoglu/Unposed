@@ -130,7 +130,7 @@ private fun ToastHost() {
       Text(toast.message, style = Typo.body(14f, FontWeight.Medium), color = Palette.ink, modifier = Modifier.weight(1f))
       toast.actionTitle?.let { title ->
         Text(
-          title, style = Typo.body(14f, FontWeight.Bold), color = Color(0xFFB5300F),
+          title, style = Typo.body(14f, FontWeight.Bold), color = Palette.accentDeep,
           modifier = Modifier.pressable { app.toast = null; toast.action?.invoke() }.padding(4.dp),
         )
       }

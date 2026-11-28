@@ -76,7 +76,7 @@ fun LockScreen() {
   Box(Modifier.fillMaxSize().background(Palette.ink).safeDrawingPadding()) {
     Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(18.dp)) {
       Spacer(Modifier.weight(1f))
-      Wordmark(40f)
+      com.omegadijital.unposed.design.Logo(40f)
       Text("Sohbetlerin kilitli.", style = Typo.body(16f), color = Palette.muted)
       Spacer(Modifier.weight(1f))
       PillButton(

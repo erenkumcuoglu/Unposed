@@ -163,6 +163,7 @@ fun CameraScreen(onClose: () -> Unit, chatSend: (suspend (FramePipeline.Output) 
   suspend fun publish() {
     val s = shot ?: return
     val me = app.profile?.id ?: return
+    if (chatSend == null && com.omegadijital.unposed.core.ContactFilter.containsContact(caption)) { app.show(com.omegadijital.unposed.core.ContactFilter.MESSAGE); return }
     busy = true
     if (chatSend != null) {
       try { chatSend(s); onClose() } catch (_: Throwable) {}
@@ -274,7 +275,7 @@ fun CameraScreen(onClose: () -> Unit, chatSend: (suspend (FramePipeline.Output) 
 private fun CheckBanner(text: String, ok: Boolean) {
   Row(
     Modifier.padding(horizontal = 18.dp).padding(bottom = 14.dp).fillMaxWidth().clip(RoundedCornerShape(14.dp))
-      .background(Color(0xCC1A1614)).padding(horizontal = 14.dp, vertical = 10.dp),
+      .background(Palette.surface.copy(alpha = 0.8f)).padding(horizontal = 14.dp, vertical = 10.dp),
     verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp),
   ) {
     Icon(if (ok) Icons.Outlined.CheckCircle else Icons.Outlined.WarningAmber, null, tint = if (ok) Palette.ok else Palette.danger, modifier = Modifier.size(18.dp))

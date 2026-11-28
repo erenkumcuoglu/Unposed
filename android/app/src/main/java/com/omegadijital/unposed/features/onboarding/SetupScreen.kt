@@ -112,7 +112,7 @@ fun SetupScreen() {
           modifier = Modifier.heightIn(min = 44.dp).clickable { showInvite = true }.padding(vertical = 12.dp),
         )
       }
-      Text(error, style = Typo.body(13f), color = Color(0xFFFFB4A3), modifier = Modifier.heightIn(min = 20.dp))
+      Text(error, style = Typo.body(13f), color = Palette.danger, modifier = Modifier.heightIn(min = 20.dp))
     }
     PillButton("Kameraya geç", Modifier.fillMaxWidth(), PillKind.Accent, busy = busy) { submit() }
   }

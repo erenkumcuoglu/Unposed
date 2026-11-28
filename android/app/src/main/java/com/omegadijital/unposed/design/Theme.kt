@@ -23,6 +23,7 @@ object Palette {
   val line = Color(0x1FF4EFE8)       // paper %12
   val accent = Color(0xFFFF5A36)     // turuncu vurgu
   val accentInk = Color(0xFF1B0802)  // vurgu üstündeki metin
+  val accentDeep = Color(0xFFB5300F) // paper dolgusu üstündeki eylem metni
   val ok = Color(0xFF9AD68B)
   val danger = Color(0xFFFFB4A3)
   val placeholder = Color(0xFF8D8379)

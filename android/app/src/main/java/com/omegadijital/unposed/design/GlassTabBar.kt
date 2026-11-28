@@ -59,8 +59,8 @@ fun GlassTabBar(selection: MainTab, reachBadge: Int, chatBadge: Int, onSelect: (
       .height(66.dp)
       .shadow(18.dp, CircleShape, ambientColor = Color.Black, spotColor = Color.Black)
       .clip(CircleShape)
-      .background(if (Build.VERSION.SDK_INT >= 31) Color(0xE6262019) else Color(0xF2262019))
-      .border(1.dp, Color(0x24FFFFFF), CircleShape),
+      .background(Palette.raised.copy(alpha = if (Build.VERSION.SDK_INT >= 31) 0.9f else 0.95f))
+      .border(1.dp, Palette.line, CircleShape),
     verticalAlignment = Alignment.CenterVertically,
   ) {
     Item(MainTab.Feed, "Akış", Icons.Outlined.GridView, Icons.Filled.GridView, selection, 0, onSelect)

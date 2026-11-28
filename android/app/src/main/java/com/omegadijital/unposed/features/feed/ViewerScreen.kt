@@ -200,10 +200,10 @@ fun ViewerScreen(request: ViewerRequest, feed: FeedModel, onClose: () -> Unit) {
         }
         Spacer(Modifier.weight(1f))
         current.note?.let {
+          // Fotoğraf üstünde: paper metin, arkasında koyu geçiş (marka rehberi).
           Text(
-            "“$it”", style = Typo.body(17f, FontWeight.Medium), color = Palette.paper,
-            modifier = Modifier.padding(bottom = 12.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(18.dp))
-              .background(Color(0xB31A1614)).padding(horizontal = 14.dp, vertical = 10.dp),
+            "“$it”", style = Typo.body(16f, FontWeight.Medium).copy(shadow = androidx.compose.ui.graphics.Shadow(Color.Black.copy(alpha = 0.6f), blurRadius = 12f)),
+            color = Palette.paper, modifier = Modifier.padding(bottom = 10.dp),
           )
         }
         Text("${current.displayName}, ${current.age}", style = Typo.display(34f), color = Palette.paper, maxLines = 2, overflow = TextOverflow.Ellipsis)
