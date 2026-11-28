@@ -6,6 +6,7 @@ struct CaptionComposer: View {
   @Binding var note: String
   var onPhoto = true
   @FocusState private var focused: Bool
+  private var blocked: Bool { ContactFilter.containsContact(note) }
 
   var body: some View {
     VStack(alignment: .leading, spacing: 10) {
@@ -44,8 +45,12 @@ struct CaptionComposer: View {
       }
       .padding(.horizontal, 14).padding(.vertical, 11)
       .background(Palette.surface.opacity(onPhoto ? 0.85 : 1), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
-      .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(Palette.line))
+      .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(blocked ? Palette.danger : Palette.line))
       .padding(.horizontal, 18)
+      if blocked {
+        Text(ContactFilter.message).font(Typo.body(12.5, weight: .medium)).foregroundStyle(Palette.danger)
+          .padding(.horizontal, 22)
+      }
     }
   }
 }
@@ -69,11 +74,11 @@ struct CaptionSheet: View {
         if busy { ProgressView().tint(Palette.accentInk) } else { Text("Ekle") }
       }
       .buttonStyle(.pill(.accent)).padding(.horizontal, 20)
-      .disabled(busy || (mood == nil && note.trimmingCharacters(in: .whitespaces).isEmpty))
+      .disabled(busy || ContactFilter.containsContact(note) || (mood == nil && note.trimmingCharacters(in: .whitespaces).isEmpty))
     }
     .padding(.top, 28)
     .frame(maxHeight: .infinity, alignment: .top)
-    .presentationDetents([.height(360)])
+    .presentationDetents([.height(390)])
     .presentationBackground(Palette.surface)
     .presentationCornerRadius(28)
     .presentationDragIndicator(.visible)

@@ -11,6 +11,7 @@ enum Palette {
   static let line = Color(hex: 0xF4EFE8, opacity: 0.12)
   static let accent = Color(hex: 0xFF5A36)     // turuncu vurgu
   static let accentInk = Color(hex: 0x1B0802)  // vurgu üstündeki metin
+  static let accentDeep = Color(hex: 0xB5300F) // paper dolgusu üstündeki eylem metni
   static let ok = Color(hex: 0x9AD68B)
   static let danger = Color(hex: 0xFFB4A3)
   static let placeholder = Color(hex: 0x8D8379)

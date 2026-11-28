@@ -1,7 +1,8 @@
 import SwiftUI
 
-/// Konum ekranının arka planı: koyu, sade bir şehir haritası çizimi (gerçek harita değil).
-/// Ortada yaklaşık konumu anlatan geniş bir halka ve atan bir iğne: "tam konum değil, şehrin".
+/// Konum ekranının arka planı: sade bir şehir haritası çizimi (gerçek harita değil). Yalnızca tasarım sistemi tokenları:
+/// zemin ink, su surface, park raised, sokaklar line. Ortada markanın motifi: süre halkası (LifeRing) ve
+/// "şu an" noktası (amblemdeki accent nokta). Halka yaklaşık konumu anlatır: tam konum değil, şehrin.
 struct MapIllustration: View {
   @Environment(\.accessibilityReduceMotion) private var reduce
 
@@ -14,15 +15,18 @@ struct MapIllustration: View {
         TimelineView(.animation(paused: reduce)) { t in
           let phase = reduce ? 0.4 : t.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 2.4) / 2.4
           ZStack {
-            Circle().fill(Palette.accent.opacity(0.10)).frame(width: 220, height: 220)
-            Circle().strokeBorder(Palette.accent.opacity(0.35), style: StrokeStyle(lineWidth: 1.5, dash: [5, 6]))
-              .frame(width: 220, height: 220)
+            // LifeRing motifi: line izi, accent yay, yuvarlak uç, saat 12'den
+            Circle().stroke(Palette.line, lineWidth: 4).frame(width: 220, height: 220)
+            Circle().trim(from: 0, to: 0.7)
+              .stroke(Palette.accent, style: StrokeStyle(lineWidth: 4, lineCap: .round))
+              .rotationEffect(.degrees(-90)).frame(width: 220, height: 220)
+            // "şu an" noktası ve yayılan halka
             Circle().stroke(Palette.accent.opacity(0.5 * (1 - phase)), lineWidth: 2)
-              .frame(width: 40 + 140 * phase, height: 40 + 140 * phase)
+              .frame(width: 22 + 90 * phase, height: 22 + 90 * phase)
+            Circle().fill(Palette.accent).frame(width: 22, height: 22)
           }
           .position(pin)
         }
-        Pin().position(x: pin.x, y: pin.y - 22)
       }
       .overlay {
         // Alttaki pencereye doğru kararır.
@@ -30,7 +34,7 @@ struct MapIllustration: View {
                        startPoint: .top, endPoint: .bottom)
       }
     }
-    .background(Color(hex: 0x15110F))
+    .background(Palette.ink)
     .ignoresSafeArea()
     .accessibilityHidden(true)
   }
@@ -46,12 +50,12 @@ struct MapIllustration: View {
     water.addCurve(to: CGPoint(x: w * 0.98, y: h * 0.45), control1: CGPoint(x: w * 0.95, y: h * 0.80), control2: CGPoint(x: w * 0.86, y: h * 0.60))
     water.addCurve(to: CGPoint(x: w * 0.86, y: -10), control1: CGPoint(x: w * 1.08, y: h * 0.30), control2: CGPoint(x: w * 0.80, y: h * 0.12))
     water.closeSubpath()
-    ctx.fill(water, with: .color(Color(hex: 0x1B2630)))
+    ctx.fill(water, with: .color(Palette.surface))
 
     // Parklar
     for (x, y, r) in [(0.18, 0.22, 46.0), (0.38, 0.62, 34.0), (0.55, 0.10, 26.0)] {
       ctx.fill(Path(ellipseIn: CGRect(x: w * x - r, y: h * y - r * 0.7, width: r * 2, height: r * 1.4)),
-               with: .color(Color(hex: 0x1C2219)))
+               with: .color(Palette.raised))
     }
 
     // Ara sokaklar: hafif eğik bir ızgara
@@ -65,7 +69,7 @@ struct MapIllustration: View {
       let x = w * Double(i) / 8 + rng.next(-12, 12)
       minor.move(to: CGPoint(x: x, y: -20)); minor.addLine(to: CGPoint(x: x + rng.next(-40, 40), y: h + 20))
     }
-    ctx.stroke(minor, with: .color(Color(hex: 0xF4EFE8, opacity: 0.06)), lineWidth: 1)
+    ctx.stroke(minor, with: .color(Palette.line.opacity(0.5)), lineWidth: 1)
 
     // Ana yollar
     var major = Path()
@@ -75,16 +79,7 @@ struct MapIllustration: View {
     major.addCurve(to: CGPoint(x: w * 0.45, y: h + 20), control1: CGPoint(x: w * 0.40, y: h * 0.35), control2: CGPoint(x: w * 0.20, y: h * 0.70))
     major.move(to: CGPoint(x: w * 0.66, y: h * 0.52))
     major.addLine(to: CGPoint(x: w * 0.98, y: h * 0.48)) // köprü
-    ctx.stroke(major, with: .color(Color(hex: 0xF4EFE8, opacity: 0.14)), lineWidth: 3)
-  }
-}
-
-private struct Pin: View {
-  var body: some View {
-    ZStack {
-      Image(systemName: "mappin.circle.fill").font(.system(size: 44)).foregroundStyle(Palette.accentInk, Palette.accent)
-    }
-    .shadow(color: .black.opacity(0.5), radius: 8, y: 4)
+    ctx.stroke(major, with: .color(Palette.line), lineWidth: 3)
   }
 }
 

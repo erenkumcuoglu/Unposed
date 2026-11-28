@@ -62,6 +62,7 @@ enum AppError: LocalizedError {
       case "photo_unavailable": return "Bu kare artık yayında değil."
       case "account_inactive": return "Hesabın şu an kullanılamıyor."
       case "upload_missing": return "Kare yüklenemedi. Yeniden dene."
+      case "note_contact": return ContactFilter.message
       case "caption_locked": return "Bu karenin notu zaten yazıldı."
       case "note_too_long": return "Not en fazla 140 karakter olabilir."
       case "insufficient_credits": return "Bunun için yeterli kredin yok."

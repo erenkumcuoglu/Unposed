@@ -43,7 +43,7 @@ struct SetupView: View {
             Button("Davet kodun var mı?") { showInvite = true; focus = .invite }
               .font(Typo.body(14)).underline().foregroundStyle(Palette.muted).frame(minHeight: 44)
           }
-          Text(error).font(Typo.body(13)).foregroundStyle(Color(hex: 0xFFB4A3)).frame(minHeight: 20)
+          Text(error).font(Typo.body(13)).foregroundStyle(Palette.danger).frame(minHeight: 20)
             .accessibilityAddTraits(.isStaticText)
         }
         .padding(.top, 48)

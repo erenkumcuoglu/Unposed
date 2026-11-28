@@ -130,7 +130,7 @@ private struct LockScreen: View {
       Palette.ink.ignoresSafeArea()
       VStack(spacing: 18) {
         Spacer()
-        Wordmark(size: 40)
+        Logo(size: 40)
         if lock.locked {
           Text("Sohbetlerin kilitli.").font(Typo.body(16)).foregroundStyle(Palette.muted)
           Spacer()

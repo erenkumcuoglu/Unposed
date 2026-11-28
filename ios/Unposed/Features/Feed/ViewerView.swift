@@ -123,11 +123,10 @@ struct ViewerView: View {
       }
       Spacer()
       if let note = c.note {
-        Text("“\(note)”").font(Typo.body(17, weight: .medium)).foregroundStyle(Palette.paper)
-          .padding(.horizontal, 14).padding(.vertical, 10)
-          .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
-          .environment(\.colorScheme, .dark)
-          .padding(.bottom, 12)
+        // Fotoğraf üstünde: paper metin, arkasında koyu geçiş (marka rehberi).
+        Text("“\(note)”").font(Typo.body(16, weight: .medium)).foregroundStyle(Palette.paper)
+          .shadow(color: .black.opacity(0.6), radius: 6)
+          .padding(.bottom, 10)
       }
       Text("\(c.displayName), \(c.age)").font(Typo.display(34)).displayTracking(34).foregroundStyle(Palette.paper)
       Text("\(c.cityName) · \(c.likeCount) beğeni").font(Typo.body(15)).foregroundStyle(Palette.paper.opacity(0.85))
@@ -201,12 +200,11 @@ struct MoodSticker: View {
   var body: some View {
     HStack(spacing: compact ? 0 : 6) {
       Text(mood.emoji).font(.system(size: compact ? 16 : 22))
-      if !compact { Text(mood.label).font(Typo.body(14, weight: .semibold)).foregroundStyle(Palette.ink) }
+      if !compact { Text(mood.label).font(Typo.body(13.5, weight: .medium)).foregroundStyle(Palette.ink) }
     }
-    .padding(.horizontal, compact ? 5 : 12).padding(.vertical, compact ? 3 : 7)
+    .padding(.horizontal, compact ? 5 : 13).frame(height: compact ? 26 : 36)
     .background(Palette.paper, in: Capsule())
-    .shadow(color: .black.opacity(0.35), radius: 6, y: 3)
-    .rotationEffect(.degrees(compact ? 0 : -6))
+    .shadow(color: .black.opacity(0.6), radius: 15, y: 16) // shadow-toast
     .accessibilityLabel("Duygu: \(mood.label)")
   }
 }

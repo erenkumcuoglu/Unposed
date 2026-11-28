@@ -9,7 +9,7 @@ struct SignInView: View {
 
   var body: some View {
     VStack(alignment: .leading, spacing: 0) {
-      Wordmark()
+      Logo()
       Spacer()
       Text("Tek dokunuşla içeridesin.").font(Typo.display(38)).displayTracking(38).foregroundStyle(Palette.paper)
         .padding(.bottom, 12)

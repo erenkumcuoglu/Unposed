@@ -160,6 +160,9 @@ struct CameraView: View {
 
   private func publish() async {
     guard let shot, let me = model.profile?.id else { return }
+    if chatSend == nil, ContactFilter.containsContact(caption) {
+      model.show(ContactFilter.message); return
+    }
     busy = true; defer { busy = false }
     if let chatSend {
       do { try await chatSend(shot); dismiss() } catch {}

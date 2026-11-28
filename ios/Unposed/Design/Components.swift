@@ -168,6 +168,40 @@ extension EmptyCard where Actions == EmptyView {
 }
 
 /// "unposed." logotipi
+/// Amblem "B · Çember" (marka rehberi, karar 2026-11-28): kapanmamış halka (kalan süre) ve ucunda nokta (şu an).
+/// Ölçüler rehberle birebir: 100 birimlik kutu, halka r30 · çizgi 13 · yuvarlak uç · saat 12'den 132 birim; nokta (28.8, 28.8) r8.
+/// Halka zemine göre paper ya da ink; nokta accent (yalnız accent zeminde paper). En küçük boyut 20 pt. Döndürme, halkayı kapatma.
+struct Emblem: View {
+  var size: CGFloat = 40
+  var ring: Color = Palette.paper
+  var dot: Color = Palette.accent
+  var body: some View {
+    Canvas { ctx, s in
+      let k = s.width / 100
+      let r = 30 * k, sweep = 132 / (2 * Double.pi * 30) * 360
+      var arc = Path()
+      arc.addArc(center: CGPoint(x: 50 * k, y: 50 * k), radius: r, startAngle: .degrees(-90), endAngle: .degrees(-90 + sweep), clockwise: false)
+      ctx.stroke(arc, with: .color(ring), style: StrokeStyle(lineWidth: 13 * k, lineCap: .round))
+      ctx.fill(Path(ellipseIn: CGRect(x: (28.8 - 8) * k, y: (28.8 - 8) * k, width: 16 * k, height: 16 * k)), with: .color(dot))
+    }
+    .frame(width: size, height: size)
+    .accessibilityHidden(true)
+  }
+}
+
+/// Amblemli logotip (koyu zeminde): amblem + "unposed.".
+struct Logo: View {
+  var size: CGFloat = 34
+  var body: some View {
+    HStack(spacing: size * 0.22) {
+      Emblem(size: size * 1.07)
+      Wordmark(size: size)
+    }
+    .accessibilityElement(children: .ignore)
+    .accessibilityLabel("Unposed")
+  }
+}
+
 struct Wordmark: View {
   var size: CGFloat = 34
   var body: some View {
@@ -197,7 +231,7 @@ struct ToastView: View {
       Spacer(minLength: 0)
       if let title = toast.actionTitle {
         Button(title) { dismiss(); toast.action?() }
-          .font(Typo.body(14, weight: .bold)).foregroundStyle(Color(hex: 0xB5300F))
+          .font(Typo.body(14, weight: .bold)).foregroundStyle(Palette.accentDeep)
       }
     }
     .foregroundStyle(Palette.ink)
