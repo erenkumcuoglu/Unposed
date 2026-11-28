@@ -2,20 +2,22 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
-	<key>UnposedSupabaseURL</key>
-	<string>$(SUPABASE_URL)</string>
-	<key>UnposedSupabaseKey</key>
-	<string>$(SUPABASE_ANON_KEY)</string>
-	<key>UIAppFonts</key>
-	<array>
-		<string>BricolageGrotesque.ttf</string>
-	</array>
-	<key>NSLocationDefaultAccuracyReduced</key>
-	<true/>
 	<key>NSAppTransportSecurity</key>
 	<dict>
 		<key>NSAllowsLocalNetworking</key>
 		<true/>
 	</dict>
+	<key>NSLocalNetworkUsageDescription</key>
+	<string>$(LOCAL_NETWORK_USAGE)</string>
+	<key>NSLocationDefaultAccuracyReduced</key>
+	<true/>
+	<key>UIAppFonts</key>
+	<array>
+		<string>BricolageGrotesque.ttf</string>
+	</array>
+	<key>UnposedSupabaseKey</key>
+	<string>$(SUPABASE_ANON_KEY)</string>
+	<key>UnposedSupabaseURL</key>
+	<string>$(SUPABASE_URL)</string>
 </dict>
 </plist>

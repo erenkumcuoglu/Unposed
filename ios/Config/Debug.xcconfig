@@ -5,6 +5,9 @@
 SUPABASE_URL = http:/$()/127.0.0.1:54321
 SUPABASE_ANON_KEY = eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZS1kZW1vIiwicm9sZSI6ImFub24iLCJleHAiOjE5ODM4MTI5OTZ9.CRXP1A7WOeoJeXxjNni43kdQwgnWNReilDMblYTn_I0
 
+// Gerçek cihazda yerel sunucuya bağlanırken iOS bu açıklamayla yerel ağ izni sorar (yalnızca hata ayıklama).
+LOCAL_NETWORK_USAGE = Geliştirme sırasında bu bilgisayardaki deneme sunucusuna bağlanmak için.
+
 SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG $(inherited)
 SWIFT_OPTIMIZATION_LEVEL = -Onone
 GCC_OPTIMIZATION_LEVEL = 0
@@ -13,3 +16,6 @@ DEBUG_INFORMATION_FORMAT = dwarf
 ONLY_ACTIVE_ARCH = YES
 ENABLE_TESTABILITY = YES
 MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE
+
+// Bu Mac’e özel ayarlar (git’e girmez): gerçek cihaz için yerel ağ adresi ve imza ekibi. Örnek: README.
+#include? "Local.xcconfig"
