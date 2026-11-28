@@ -45,7 +45,7 @@ private struct DevSignInButton: View {
       busy = true
       Task {
         defer { busy = false }
-        do { try await Backend.client.auth.signInAnonymously() } catch { model.show(AppError.from(error).localizedDescription) }
+        do { try await Backend.client.auth.signInAnonymously() } catch { model.show(AppError.from(error).errorDescription) }
       }
     } label: {
       VStack(spacing: 2) {

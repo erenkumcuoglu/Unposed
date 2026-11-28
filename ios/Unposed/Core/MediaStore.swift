@@ -10,6 +10,9 @@ final class MediaStore {
   private var urls: [String: (url: URL, until: Date)] = [:]
   private let images = NSCache<NSString, UIImage>()
   private var inflight: [String: Task<UIImage?, Never>] = [:]
+  /// Oturumdaki kullanıcının klasörü ("{uid}/"): kendi kareleri ekran kaydında bulanıklaşmaz.
+  var ownerPrefix: String?
+  func isOwn(_ path: String) -> Bool { ownerPrefix.map { path.hasPrefix($0) } ?? false }
 
   func cachedImage(_ path: String) -> UIImage? { images.object(forKey: path as NSString) }
 

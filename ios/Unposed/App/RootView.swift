@@ -23,6 +23,7 @@ struct RootView: View {
     }
     .animation(Motion.ease, value: model.phase)
     .toastHost()
+    .paywallHost()
     .fullScreenCover(isPresented: $model.cameraOpen) { CameraView() }
     .onChange(of: scenePhase) { _, phase in
       // Ayarlar'dan konum izni verip dönen kullanıcı için duvarı yeniden dene.

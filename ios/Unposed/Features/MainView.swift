@@ -1,4 +1,8 @@
+import Realtime
+import Supabase
 import SwiftUI
+
+struct ChatTarget: Identifiable { let id: UUID }
 
 struct ViewerRequest: Identifiable {
   let id = UUID()
@@ -14,7 +18,7 @@ struct MainView: View {
   @State private var feed = FeedModel()
   @State private var viewer: ViewerRequest?
   @State private var reachBadge = 0
-  @State private var chatBadge = 0
+  @State private var chat: ChatTarget?
 
   var body: some View {
     ZStack(alignment: .bottom) {
@@ -24,27 +28,55 @@ struct MainView: View {
             viewer = ViewerRequest(order: order.map(\.id), index: order.firstIndex(of: start) ?? 0)
           }
         case .reach: ReachView(badge: $reachBadge) { viewer = $0 }
-        case .chats: ChatsView(badge: $chatBadge) { tab = .reach }
+        case .chats: ChatsView { tab = .reach }
         case .profile: ProfileView()
         }
       }
       .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-      GlassTabBar(selection: $tab, reachBadge: reachBadge, chatBadge: chatBadge) { app.cameraOpen = true }
+      GlassTabBar(selection: $tab, reachBadge: reachBadge, chatBadge: app.state?.unread ?? 0) { app.cameraOpen = true }
         .padding(.bottom, 0)
     }
     .environment(feed)
     .fullScreenCover(item: $viewer) { r in
       ViewerView(order: r.order, index: r.index, standalone: r.standalone).environment(feed).environment(app)
     }
+    .fullScreenCover(item: $chat, onDismiss: { app.chatRevision += 1 }) { t in
+      ChatView(otherId: t.id).environment(app)
+    }
     .onChange(of: app.requestedTab) { _, t in
       if let t { viewer = nil; tab = t; app.requestedTab = nil }
     }
+    .onChange(of: app.chatRequest) { _, u in
+      guard let u else { return }
+      app.chatRequest = nil
+      if viewer != nil {
+        viewer = nil
+        Task { try? await Task.sleep(for: .milliseconds(450)); chat = ChatTarget(id: u) }
+      } else {
+        chat = ChatTarget(id: u)
+      }
+    }
     .task(id: app.revision) { await refreshBadges() }
+    .task(id: app.chatRevision) { await refreshState() }
+    .task { await listenConversations() }
   }
 
   private func refreshBadges() async {
     if let r = try? await API.reach() { reachBadge = r.likers.count }
-    if let c = try? await API.conversations() { chatBadge = c.count }
+  }
+
+  /// Okunmamış sayısı my_state'ten gelir; sohbetler değişince yalnızca durum yenilenir.
+  private func refreshState() async {
+    if let s = try? await API.myState(), s.unread != app.state?.unread { app.apply(s) }
+  }
+
+  /// Gerçek zamanlı: kullanıcının sohbetlerinde yeni mesaj olunca liste ve rozet yenilenir. Satırları RLS süzer.
+  private func listenConversations() async {
+    let channel = Backend.client.channel("my-conversations")
+    let changes = channel.postgresChange(AnyAction.self, schema: "public", table: "conversations")
+    do { try await channel.subscribeWithError() } catch { return }
+    for await _ in changes { app.chatRevision += 1 }
+    await channel.unsubscribe()
   }
 }
 

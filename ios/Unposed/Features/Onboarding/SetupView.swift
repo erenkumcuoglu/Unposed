@@ -71,7 +71,7 @@ struct SetupView: View {
         let code = invite.trimmingCharacters(in: .whitespaces)
         model.apply(try await API.completeOnboarding(name: n, birthYear: y, gender: g, inviteCode: code.isEmpty ? nil : code))
       } catch {
-        self.error = AppError.from(error).localizedDescription
+        self.error = AppError.from(error).errorDescription ?? ""
       }
     }
   }

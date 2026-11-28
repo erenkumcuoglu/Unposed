@@ -41,12 +41,23 @@ struct ViewerView: View {
     }
     .statusBarHidden()
     .toastHost()
+    .paywallHost()
     .onAppear {
       feed.adopt(standalone)
       if let c = current, !c.isMine { Task { await API.recordViews([c.id], opened: true) } }
       if !hinted && order.count > 1 { hinted = true; app.show("Sonraki kare için sağa, önceki için sola dokun.") }
     }
-    .sheet(isPresented: $reporting) { if let current { ReportSheet(item: current) { reporting = false; dismiss() } } }
+    .sheet(isPresented: $reporting) {
+      if let current {
+        ReportReasonsSheet(subtitle: "Raporlar ekibimize gider. Eşiği aşan kareler öncelikle incelenir.") { r in
+          Task {
+            do { try await API.report(current.id, reason: r); app.show("Rapor alındı. Teşekkürler, inceleyeceğiz.") }
+            catch { app.show(AppError.from(error).errorDescription) }
+          }
+          reporting = false; dismiss()
+        }
+      }
+    }
   }
 
   private func overlay(_ c: FeedItem) -> some View {
@@ -74,9 +85,7 @@ struct ViewerView: View {
         .padding(.top, 4).padding(.bottom, 18)
       if !c.isMine {
         HStack(spacing: 10) {
-          Button(c.isMatch ? "Sohbete git" : "Mesaj at") {
-            if c.isMatch { app.requestedTab = .chats } else { app.show("Eşleşmeden mesaj sonraki adımda.") }
-          }
+          Button(c.isMatch ? "Sohbete git" : "Mesaj at") { app.openChat(with: c.userId) }
           .buttonStyle(.pill(.ghost))
           Button { Task { await feed.toggleLike(c.id, app: app) } } label: {
             Image(systemName: c.likedByMe ? "heart.fill" : "heart").font(.system(size: 22, weight: .semibold))
@@ -124,37 +133,6 @@ struct ViewerView: View {
       dismiss()
       app.show("\(c.displayName) engellendi. Artık birbirinizi görmezsiniz.")
       app.revision += 1
-    } catch { app.show(AppError.from(error).localizedDescription) }
-  }
-}
-
-private struct ReportSheet: View {
-  @Environment(AppModel.self) private var app
-  let item: FeedItem
-  let done: () -> Void
-  var body: some View {
-    VStack(alignment: .leading, spacing: 0) {
-      Text("Neden raporluyorsun?").font(Typo.display(28)).displayTracking(28).foregroundStyle(Palette.paper)
-      Text("Raporlar ekibimize gider. Eşiği aşan kareler öncelikle incelenir.").font(Typo.body(15)).foregroundStyle(Palette.muted)
-        .padding(.top, 8).padding(.bottom, 12)
-      ForEach(ReportReason.allCases, id: \.self) { r in
-        Button {
-          Task {
-            do { try await API.report(item.id, reason: r); app.show("Rapor alındı. Teşekkürler, inceleyeceğiz.") }
-            catch { app.show(AppError.from(error).localizedDescription) }
-            done()
-          }
-        } label: {
-          Text(r.label).font(Typo.body(16)).frame(maxWidth: .infinity, minHeight: 50, alignment: .leading).contentShape(Rectangle())
-        }
-        .buttonStyle(.plain).foregroundStyle(Palette.paper)
-        .overlay(alignment: .bottom) { Rectangle().fill(Palette.line).frame(height: 1) }
-      }
-    }
-    .padding(.horizontal, 20).padding(.top, 28)
-    .presentationDetents([.medium])
-    .presentationBackground(Palette.surface)
-    .presentationCornerRadius(28)
-    .presentationDragIndicator(.visible)
+    } catch { app.show(AppError.from(error).errorDescription) }
   }
 }

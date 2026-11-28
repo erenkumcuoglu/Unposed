@@ -31,16 +31,25 @@ enum Backend {
 enum AppError: LocalizedError {
   case server(code: String)
   case message(String)
+  /// İstek iptal edildi (ekran kapandı, yerine yenisi geldi): kullanıcıya gösterilmez.
+  case cancelled
+
+  var code: String? { if case .server(let c) = self { c } else { nil } }
 
   static func from(_ error: Error) -> AppError {
     if let e = error as? AppError { return e }
     if let e = error as? PostgrestError { return .server(code: e.message) }
+    if error is CancellationError || (error as? URLError)?.code == .cancelled { return .cancelled }
+    #if DEBUG
+    print("AppError:", error)
+    #endif
     return .message("Bağlantı kurulamadı. Biraz sonra yeniden dene.")
   }
 
   var errorDescription: String? {
     switch self {
     case .message(let m): return m
+    case .cancelled: return nil
     case .server(let code):
       switch code {
       case "underage": return "Unposed yalnızca 18 yaş ve üzeri içindir."
@@ -53,6 +62,13 @@ enum AppError: LocalizedError {
       case "photo_unavailable": return "Bu kare artık yayında değil."
       case "account_inactive": return "Hesabın şu an kullanılamıyor."
       case "upload_missing": return "Kare yüklenemedi. Yeniden dene."
+      case "insufficient_credits": return "Bunun için yeterli kredin yok."
+      case "awaiting_reply": return "Yanıt gelene kadar tek mesaj hakkın var."
+      case "no_media_first": return "Eşleşmeden atılan ilk mesajda fotoğraf gönderilemez."
+      case "user_unavailable", "conversation_unavailable": return "Bu kişiyle artık yazışamazsın."
+      case "message_too_long": return "Mesaj en fazla 400 karakter olabilir."
+      case "not_available": return "Satın alma şu an kullanılamıyor."
+      case "unknown_product": return "Bu paket artık satışta değil."
       default: return "Bir şeyler ters gitti. Yeniden dene."
       }
     }

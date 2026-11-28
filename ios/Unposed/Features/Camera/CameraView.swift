@@ -2,8 +2,10 @@ import AVFoundation
 import SwiftUI
 
 /// Kamera: çek → cihazda kontrol → Yeniden çek / Paylaş. Galeri kapalı.
+/// Sohbetten açılınca kare akışa değil sohbete gider (chatSend).
 struct CameraView: View {
   @Environment(AppModel.self) private var model
+  var chatSend: ((FramePipeline.Output) async throws -> Void)? = nil
   @Environment(\.dismiss) private var dismiss
   @State private var camera = CameraController()
   @State private var access: Bool?
@@ -51,6 +53,7 @@ struct CameraView: View {
     }
     .statusBarHidden()
     .toastHost()
+    .paywallHost()
     .task {
       guard !useSample else { access = true; return }
       access = await CameraController.requestAccess()
@@ -80,7 +83,8 @@ struct CameraView: View {
   }
 
   private var note: String {
-    model.activePhoto != nil ? "Yeni kare, şu anki karenin yerini alır." : "Bu kare 24 saat profil fotoğrafın olur ve akışa düşer."
+    if chatSend != nil { return "Sohbete yalnızca şimdi çektiğin kare gider." }
+    return model.activePhoto != nil ? "Yeni kare, şu anki karenin yerini alır." : "Bu kare 24 saat profil fotoğrafın olur ve akışa düşer."
   }
 
   @ViewBuilder private var controls: some View {
@@ -104,7 +108,7 @@ struct CameraView: View {
       HStack(spacing: 10) {
         Button("Yeniden çek") { retake() }.buttonStyle(.pill(.ghost)).disabled(busy)
         Button { Task { await publish() } } label: {
-          if busy { ProgressView().tint(Palette.accentInk) } else { Text("Paylaş") }
+          if busy { ProgressView().tint(Palette.accentInk) } else { Text(chatSend == nil ? "Paylaş" : "Gönder") }
         }
         .buttonStyle(.pill(.accent)).disabled(busy)
       }
@@ -154,9 +158,14 @@ struct CameraView: View {
   private func publish() async {
     guard let shot, let me = model.profile?.id else { return }
     busy = true; defer { busy = false }
+    if let chatSend {
+      do { try await chatSend(shot); dismiss() } catch {}
+      return
+    }
     let id = UUID()
     do {
       try await API.uploadPhoto(id: id, user: me, full: shot.full, thumb: shot.thumb)
+      let before = model.state?.balance ?? 0
       let state = try await API.createPhoto(id: id, clientCheck: shot.check)
       if let p = state.activePhoto {
         MediaStore.shared.store(shot.preview, for: p.path)
@@ -164,9 +173,10 @@ struct CameraView: View {
       }
       model.apply(state)
       dismiss()
-      model.show("Karen yayında. 24 saat boyunca akışta.")
+      let reward = state.balance - before
+      model.show(reward > 0 ? "Karen yayında. Davet ödülü: sana ve arkadaşına \(reward) kredi." : "Karen yayında. 24 saat boyunca akışta.")
     } catch {
-      model.show(AppError.from(error).localizedDescription)
+      model.show(AppError.from(error).errorDescription)
     }
   }
 }

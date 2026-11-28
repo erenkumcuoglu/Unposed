@@ -25,6 +25,13 @@ final class AppModel {
   var requestedTab: MainTab?
   /// Sunucuyla değişen her şeyde artar; ekranlar buna bakıp yenilenir.
   var revision = 0
+  /// Sohbetlerde değişiklik (gerçek zamanlı): liste ve rozetler yenilenir.
+  var chatRevision = 0
+  /// Açılacak sohbet (karşı kişinin kimliği).
+  var chatRequest: UUID?
+  /// Ödeme duvarı (bağlama göre ilgili faydada açılır) ve satın alma sonrası kutlama.
+  var paywall: PaywallContext?
+  var celebration: Int?
 
   let location = LocationService()
   private var authTask: Task<Void, Never>?
@@ -63,13 +70,14 @@ final class AppModel {
         phase = .signIn
         return
       }
-      show(AppError.from(error).localizedDescription)
+      show(AppError.from(error).errorDescription)
       if phase == .loading { phase = .signIn }
     }
   }
 
   func apply(_ s: AppState) {
     state = s
+    MediaStore.shared.ownerPrefix = s.profile.map { $0.id.uuidString.lowercased() + "/" }
     revision += 1
     guard let p = s.profile else { phase = .setup; return }
     if p.homeCity == nil {
@@ -83,8 +91,29 @@ final class AppModel {
     try? await Backend.client.auth.signOut()
   }
 
-  func show(_ message: String, action: String? = nil, perform: (() -> Void)? = nil) {
+  func show(_ message: String?, action: String? = nil, perform: (() -> Void)? = nil) {
+    guard let message else { return }
     toast = Toast(message: message, actionTitle: action, action: perform)
+  }
+
+  /// Kredili bir işlemi çalıştırır: bakiye yetmezse ödeme duvarını ilgili faydada açar.
+  @discardableResult
+  func spend(_ context: PaywallContext, _ body: () async throws -> AppState) async -> Bool {
+    do {
+      apply(try await body())
+      return true
+    } catch {
+      let e = AppError.from(error)
+      if e.code == "insufficient_credits" { paywall = context; await refreshQuietly() } else { show(e.errorDescription) }
+      return false
+    }
+  }
+
+  func openChat(with user: UUID) { chatRequest = user }
+
+  /// Ekranı değiştirmeden durumu (bakiye, kota) tazeler.
+  func refreshQuietly() async {
+    if let s = try? await API.myState() { apply(s) }
   }
 
   /// Konum izni varsa şehri sunucuya bildirir. Şehir değişirse kare de yeni şehrin akışına taşınır (sunucuda).

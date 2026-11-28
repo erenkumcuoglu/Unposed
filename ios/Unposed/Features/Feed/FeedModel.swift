@@ -35,13 +35,13 @@ final class FeedModel {
       if let j = items.firstIndex(where: { $0.id == id }) { items[j].likeCount = r.likeCount; items[j].likedByMe = r.liked }
       if r.matched {
         for k in items.indices where items[k].userId == items[i].userId { items[k].isMatch = true }
-        let name = items[i].displayName
+        let name = items[i].displayName, user = items[i].userId
         app.revision += 1
-        app.show("\(name) ile eşleştiniz.", action: "Sohbete başla") { app.requestedTab = .chats }
+        app.show("\(name) ile eşleştiniz.", action: "Sohbete başla") { app.openChat(with: user) }
       }
     } catch {
       if let j = items.firstIndex(where: { $0.id == id }) { items[j].likedByMe = !on; items[j].likeCount += on ? -1 : 1 }
-      app.show(AppError.from(error).localizedDescription)
+      app.show(AppError.from(error).errorDescription)
     }
   }
 

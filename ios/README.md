@@ -19,6 +19,12 @@ Sunucu kuralları testi: `supabase test db`
 - **Simülatör örnek karesi** (`FramePipeline.swift`, `#if targetEnvironment(simulator)`): simülatörde kamera olmadığı için. Gerçek cihazda hiç derlenmez.
 - **Tohum kişiler** (`supabase/seed.sql`): prototipteki örnek kişiler; Zeynep, Elif Naz ve Deniz yeni paylaşılan her kareyi beğenir (yalnızca yerel tetikleyici), böylece eşleşme denenebilir.
 - **Paket kimliği** `com.omegadijital.unposed` geçici; Apple kuruluş hesabıyla kesinleşir.
+- **Deneme satın alması** (`dev_purchase`): mağaza (App Store + RevenueCat, #18) bağlanana kadar kredi paketleri yalnızca yerelde, ödeme alınmadan bakiyeye yazılır. Sunucuda `app_config.dev_purchases` yalnızca `seed.sql` ile açılır; bulutta kapalı kalır ve ödeme duvarı "mağaza bağlantısından sonra açılacak" der. Gösterilen fiyatlar `credit_packs.example_price` (örnek).
+
+## Denemek için
+- **Sohbet:** Kare paylaş, akışta Zeynep'i beğen → eşleşme → "Sohbete başla". Karşı tarafın yanıtını denemek için yerel veritabanına mesaj ekle; sohbet ekranı gerçek zamanlı yenilenir.
+- **Kota ve kredi:** Günde 5 ücretsiz mesaj, sonrası mesaj başı kredi; eşleşmeden ilk mesaj 2 kredi (hepsi örnek, `app_config`). Kredi yetmezse ödeme duvarı ilgili sayfada açılır.
+- **Haklar:** Akış başlığında şehir çipi (günde bir ücretsiz) ve filtre; Profil'de öne çıkar ve süreyi uzat.
 
 ## Yapı
 - `Unposed/App` uygulama durumu ve yönlendirme · `Core` sunucu istemcisi, modeller, medya · `Design` renk, yazı, buton, çip, cam alt bar · `Features/*` ekranlar.

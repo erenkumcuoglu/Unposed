@@ -1,0 +1,242 @@
+import SwiftUI
+
+/// Alttan açılan pencerelerin ortak görünümü (prototip .sheet).
+private struct SheetChrome: ViewModifier {
+  var detents: Set<PresentationDetent> = [.medium]
+  func body(content: Content) -> some View {
+    content
+      .padding(.horizontal, 20).padding(.top, 28)
+      .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+      .presentationDetents(detents)
+      .presentationBackground(Palette.surface)
+      .presentationCornerRadius(28)
+      .presentationDragIndicator(.visible)
+  }
+}
+
+private extension View {
+  func sheetChrome(_ detents: Set<PresentationDetent> = [.medium]) -> some View { modifier(SheetChrome(detents: detents)) }
+}
+
+private struct SheetTitle: View {
+  let title: String
+  let message: String?
+  var body: some View {
+    VStack(alignment: .leading, spacing: 8) {
+      Text(title).font(Typo.display(28)).displayTracking(28).foregroundStyle(Palette.paper)
+      if let message { Text(message).font(Typo.body(15)).foregroundStyle(Palette.muted) }
+    }
+    .frame(maxWidth: .infinity, alignment: .leading)
+  }
+}
+
+// MARK: - Akış filtresi (#20): Herkes / Kadınlar / Erkekler, filter_hours boyunca açık
+
+struct FilterSheet: View {
+  @Environment(AppModel.self) private var app
+  @Environment(\.dismiss) private var dismiss
+  @State private var pick: String?
+  @State private var busy = false
+  private static let options = ["all", "k", "e"]
+  private static func label(_ g: String) -> String { ["all": "Herkes", "k": "Kadınlar", "e": "Erkekler"][g] ?? g }
+
+  private var active: FeedFilter? { app.state?.filter.flatMap { $0.until > .now ? $0 : nil } }
+
+  var body: some View {
+    VStack(alignment: .leading, spacing: 18) {
+      VStack(alignment: .leading, spacing: 8) {
+        Text("Akışta kimler olsun?").font(Typo.display(28)).displayTracking(28).foregroundStyle(Palette.paper)
+        if let active {
+          HStack(spacing: 0) { Text("Filtren açık: "); Countdown(until: active.until) }
+            .font(Typo.body(15)).foregroundStyle(Palette.muted)
+        } else {
+          Text("Filtre \(app.config.cost("filter_hours")) saat açık kalır.").font(Typo.body(15)).foregroundStyle(Palette.muted)
+        }
+      }
+      Segmented(options: Self.options, selection: $pick, title: Self.label)
+      Button { Task { await apply() } } label: {
+        if busy { ProgressView().tint(Palette.accentInk) } else { Text(buttonTitle) }
+      }
+      .buttonStyle(.pill(.accent)).disabled(busy)
+    }
+    .sheetChrome([.height(262)])
+    .onAppear { pick = active?.gender ?? "all" }
+  }
+
+  private var buttonTitle: String {
+    let p = pick ?? "all"
+    if active != nil || p == "all" { return "Uygula" }
+    return "\(app.config.cost("filter_hours")) saat aç · \(app.config.cost("cost_filter")) kredi"
+  }
+
+  private func apply() async {
+    let p = pick ?? "all"
+    busy = true; defer { busy = false }
+    if await app.spend(.filter, { try await API.setFilter(p) }) {
+      dismiss()
+      app.show(p == "all" ? "Akışta herkes görünüyor." : "Akışta yalnızca \(Self.label(p).lowercased()) görünüyor.")
+    } else if app.paywall != nil { dismiss() }
+  }
+}
+
+// MARK: - Akış şehri (#20): kendi şehrine dönmek ücretsiz, başka şehre günde bir ücretsiz
+
+struct CitySheet: View {
+  @Environment(AppModel.self) private var app
+  @Environment(\.dismiss) private var dismiss
+  @State private var cities: [City] = []
+  @State private var query = ""
+  @State private var busy = false
+
+  private var home: City? { app.profile?.homeCity }
+  private var current: City? { app.profile?.feedCity ?? home }
+  private var shown: [City] {
+    let q = query.trimmingCharacters(in: .whitespaces).lowercased(with: Locale(identifier: "tr_TR"))
+    let list = q.isEmpty ? cities : cities.filter { $0.name.lowercased(with: Locale(identifier: "tr_TR")).contains(q) }
+    // Kendi şehri ve şu an bakılan şehir en üstte.
+    return list.sorted { a, b in rank(a) != rank(b) ? rank(a) < rank(b) : a.name.compare(b.name, locale: Locale(identifier: "tr_TR")) == .orderedAscending }
+  }
+  private func rank(_ c: City) -> Int { c == current ? 0 : c == home ? 1 : 2 }
+
+  var body: some View {
+    VStack(alignment: .leading, spacing: 14) {
+      SheetTitle(title: "Hangi şehrin akışı?", message: (app.state?.freeCityChangeLeft ?? true
+        ? "Bugünkü ücretsiz değişikliğin duruyor."
+        : "Bugünkü ücretsiz değişikliğini kullandın; yenisi \(app.config.cost("cost_city_change")) kredi.") + " Kendi şehrine dönmek ücretsiz.")
+      UnposedTextField(placeholder: "Şehir ara", text: $query)
+      ScrollView {
+        LazyVStack(spacing: 0) {
+          ForEach(shown, id: \.id) { c in
+            Button { Task { await pick(c) } } label: {
+              HStack {
+                Text(c.name).font(Typo.body(16, weight: c == current ? .semibold : .regular))
+                Spacer()
+                Text(c == current ? "şu an buradasın" : c == home ? "konumun" : "")
+                  .font(Typo.body(13)).foregroundStyle(c == current ? Palette.accent : Palette.muted)
+              }
+              .foregroundStyle(Palette.paper)
+              .frame(minHeight: 50).contentShape(Rectangle())
+            }
+            .buttonStyle(.plain).disabled(busy)
+            .overlay(alignment: .bottom) { Rectangle().fill(Palette.line).frame(height: 1) }
+          }
+        }
+      }
+      .scrollIndicators(.hidden)
+    }
+    .sheetChrome([.medium, .large])
+    .task { if let l = try? await API.cities() { cities = l } }
+  }
+
+  private func pick(_ c: City) async {
+    guard c != current else { dismiss(); return }
+    busy = true; defer { busy = false }
+    if await app.spend(.city, { try await API.setFeedCity(c.id) }) {
+      dismiss()
+      app.show("Akışın artık \(c.name).")
+    } else if app.paywall != nil { dismiss() }
+  }
+}
+
+// MARK: - Davet (#22)
+
+struct InviteSheet: View {
+  @Environment(AppModel.self) private var app
+  @State private var copied = false
+  private var url: URL? { app.profile.flatMap { URL(string: "https://unposed.omegadijital.com/d/\($0.inviteCode)") } }
+
+  var body: some View {
+    VStack(alignment: .leading, spacing: 18) {
+      let reward = app.config.cost("referral_reward")
+      SheetTitle(title: "Arkadaşını davet et.", message: "Arkadaşın bağlantından indirip ilk karesini paylaşınca ikiniz de \(reward) kredi kazanırsınız.")
+      if let url {
+        HStack {
+          Text(url.absoluteString.replacingOccurrences(of: "https://", with: "")).font(Typo.body(15)).foregroundStyle(Palette.paper)
+            .lineLimit(1).truncationMode(.middle)
+          Spacer()
+          Button(copied ? "Kopyalandı" : "Kopyala") { UIPasteboard.general.url = url; copied = true }
+            .font(Typo.body(15, weight: .semibold)).foregroundStyle(Palette.accent)
+        }
+        .padding(.horizontal, 16).frame(height: 52)
+        .background(Palette.ink, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(Palette.line))
+        ShareLink(item: url, message: Text("Unposed'da poz yok. Bağlantımla gel, ikimize de \(reward) kredi.")) {
+          Text("Bağlantıyı paylaş")
+        }
+        .buttonStyle(.pill(.accent))
+      }
+    }
+    .sheetChrome([.height(300)])
+  }
+}
+
+// MARK: - Engellenenler (#16)
+
+struct BlockedSheet: View {
+  @Environment(AppModel.self) private var app
+  @State private var list: [BlockedUser]?
+
+  var body: some View {
+    VStack(alignment: .leading, spacing: 14) {
+      SheetTitle(title: "Engellenenler", message: "Engellediğin kişiler seni ve kareni görmez, sana yazamaz.")
+      if let list, list.isEmpty {
+        Text("Kimseyi engellemedin.").font(Typo.body(15)).foregroundStyle(Palette.muted).padding(.top, 8)
+      }
+      ScrollView {
+        LazyVStack(spacing: 0) {
+          ForEach(list ?? []) { u in
+            HStack {
+              Text(u.displayName).font(Typo.body(16)).foregroundStyle(Palette.paper)
+              Spacer()
+              Button("Engeli kaldır") { Task { await unblock(u) } }
+                .font(Typo.body(14, weight: .semibold)).foregroundStyle(Palette.accent)
+            }
+            .frame(minHeight: 50)
+            .overlay(alignment: .bottom) { Rectangle().fill(Palette.line).frame(height: 1) }
+          }
+        }
+      }
+    }
+    .sheetChrome([.medium, .large])
+    .task { list = try? await API.blocks() }
+  }
+
+  private func unblock(_ u: BlockedUser) async {
+    do {
+      try await API.unblock(u.userId)
+      list?.removeAll { $0.id == u.id }
+      app.revision += 1
+      app.show("\(u.displayName) için engel kaldırıldı.")
+    } catch { app.show(AppError.from(error).errorDescription) }
+  }
+}
+
+// MARK: - Hesap silme (#16)
+
+struct DeleteAccountSheet: View {
+  @Environment(AppModel.self) private var app
+  @Environment(\.dismiss) private var dismiss
+  @State private var busy = false
+
+  var body: some View {
+    VStack(alignment: .leading, spacing: 14) {
+      SheetTitle(title: "Hesabını silmek üzeresin.",
+                 message: "Karen, eşleşmelerin, sohbetlerin ve \(app.state?.balance ?? 0) kredin kalıcı olarak silinir. Geri alınamaz.")
+      Button { Task { await delete() } } label: {
+        if busy { ProgressView().tint(Palette.ink) } else { Text("Hesabımı kalıcı olarak sil") }
+      }
+      .buttonStyle(.pill(.danger)).disabled(busy).padding(.top, 6)
+      Button("Vazgeç") { dismiss() }.buttonStyle(.pill(.ghost)).disabled(busy)
+    }
+    .sheetChrome([.height(300)])
+  }
+
+  private func delete() async {
+    busy = true; defer { busy = false }
+    do {
+      try await API.deleteAccount()
+      dismiss()
+      await app.signOut()
+    } catch { app.show(AppError.from(error).errorDescription) }
+  }
+}

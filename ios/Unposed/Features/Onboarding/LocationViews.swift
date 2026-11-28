@@ -38,7 +38,7 @@ struct LocationAskView: View {
       } catch LocationService.Failure.unavailable {
         model.show("Konumun alınamadı. Biraz sonra yeniden dene.")
       } catch {
-        model.show(AppError.from(error).localizedDescription)
+        model.show(AppError.from(error).errorDescription)
       }
     }
   }

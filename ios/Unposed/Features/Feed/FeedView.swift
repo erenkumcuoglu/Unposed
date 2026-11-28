@@ -5,6 +5,10 @@ struct FeedView: View {
   @Environment(AppModel.self) private var app
   @Environment(FeedModel.self) private var feed
   let open: (_ order: [FeedItem], _ start: FeedItem) -> Void
+  @State private var citySheet = false
+  @State private var filterSheet = false
+
+  private var filterOn: Bool { (app.state?.filter).map { $0.until > .now && $0.gender != "all" } ?? false }
 
   private var cityName: String { app.profile?.feedCity?.name ?? app.profile?.homeCity?.name ?? "" }
   private var others: [FeedItem] { feed.items.filter { !$0.isMine } }
@@ -13,15 +17,15 @@ struct FeedView: View {
     VStack(spacing: 0) {
       HStack(spacing: 8) {
         Wordmark(size: 26).frame(maxWidth: .infinity, alignment: .leading)
-        Chip(action: { app.show("Şehir değiştirme sonraki adımda.") }) {
+        Chip(action: { citySheet = true }) {
           Image(systemName: "mappin").font(.system(size: 14, weight: .medium)); Text(cityName)
         }
         .accessibilityLabel("Şehri değiştir, şu an \(cityName)")
-        Chip(iconOnly: true, action: { app.show("Akış filtresi sonraki adımda.") }) {
+        Chip(live: filterOn, iconOnly: true, action: { filterSheet = true }) {
           Image(systemName: "line.3.horizontal.decrease").font(.system(size: 16, weight: .medium))
         }
-        .accessibilityLabel("Filtrele")
-        CreditChip(balance: app.state?.balance ?? 0) { app.show("Kredi ve ödeme duvarı sonraki adımda.") }
+        .accessibilityLabel(filterOn ? "Filtre açık, değiştir" : "Filtrele")
+        CreditChip(balance: app.state?.balance ?? 0) { app.paywall = .general }
       }
       .padding(.horizontal, 18).padding(.top, 8).padding(.bottom, 12)
 
@@ -44,7 +48,7 @@ struct FeedView: View {
         if !feed.items.isEmpty { grid }
         if feed.loaded && others.isEmpty {
           EmptyCard(title: "\(cityName) akışında şu an kare yok.", message: "Filtreni gevşet ya da başka bir şehre bak.") {
-            Button("Şehri değiştir") { app.show("Şehir değiştirme sonraki adımda.") }.buttonStyle(.pill(.ghost, height: 46))
+            Button("Şehri değiştir") { citySheet = true }.buttonStyle(.pill(.ghost, height: 46))
           }
           .padding(.horizontal, 15).padding(.top, 12)
         }
@@ -54,6 +58,8 @@ struct FeedView: View {
       .refreshable { await feed.load() }
     }
     .task(id: app.revision) { await feed.load() }
+    .sheet(isPresented: $citySheet) { CitySheet() }
+    .sheet(isPresented: $filterSheet) { FilterSheet() }
   }
 
   /// 3 sütun; ilk kare 2 sütun × 2 satır.

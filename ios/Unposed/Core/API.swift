@@ -59,6 +59,73 @@ enum API {
     try await call { _ = try await db.rpc("report_photo", params: P(p_photo_id: photo, p_reason: reason.rawValue)).execute() }
   }
 
+  // MARK: Sohbet
+
+  static func openChat(_ other: UUID) async throws -> ChatInfo {
+    struct P: Encodable { let p_other: UUID }
+    return try await call { try await db.rpc("open_chat", params: P(p_other: other)).execute().value }
+  }
+
+  static func messages(_ conversation: UUID) async throws -> [ChatMessage] {
+    struct P: Encodable { let p_conversation: UUID }
+    return try await call { try await db.rpc("chat_messages", params: P(p_conversation: conversation)).execute().value }
+  }
+
+  static func send(id: UUID, to other: UUID, body: String?, withMedia: Bool) async throws -> SendResult {
+    struct P: Encodable { let p_message_id: UUID; let p_other: UUID; let p_body: String?; let p_with_media: Bool }
+    return try await call {
+      try await db.rpc("send_message", params: P(p_message_id: id, p_other: other, p_body: body, p_with_media: withMedia)).execute().value
+    }
+  }
+
+  /// Sohbet fotoğrafı: {uid}/m_{mesaj}.jpg
+  static func uploadChatPhoto(message: UUID, user: UUID, data: Data) async throws -> String {
+    let path = "\(user.uuidString.lowercased())/m_\(message.uuidString.lowercased()).jpg"
+    let opts = FileOptions(cacheControl: "86400", contentType: "image/jpeg", upsert: false)
+    try await call { _ = try await db.storage.from("photos").upload(path, data: data, options: opts) }
+    return path
+  }
+
+  static func reportUser(_ user: UUID, reason: ReportReason, message: UUID? = nil) async throws {
+    struct P: Encodable { let p_user: UUID; let p_reason: String; let p_message: UUID? }
+    try await call { _ = try await db.rpc("report_user", params: P(p_user: user, p_reason: reason.rawValue, p_message: message)).execute() }
+  }
+
+  // MARK: Kredi ve haklar
+
+  static func boost() async throws -> AppState { try await call { try await db.rpc("boost_photo").execute().value } }
+  static func extendPhoto() async throws -> AppState { try await call { try await db.rpc("extend_photo").execute().value } }
+
+  static func setFilter(_ gender: String) async throws -> AppState {
+    struct P: Encodable { let p_gender: String }
+    return try await call { try await db.rpc("set_feed_filter", params: P(p_gender: gender)).execute().value }
+  }
+
+  static func setFeedCity(_ id: Int) async throws -> AppState {
+    struct P: Encodable { let p_city_id: Int }
+    return try await call { try await db.rpc("set_feed_city", params: P(p_city_id: id)).execute().value }
+  }
+
+  static func cities() async throws -> [City] {
+    try await call { try await db.from("cities").select("id,name").order("name").execute().value }
+  }
+
+  static func devPurchase(_ product: String) async throws -> PurchaseResult {
+    struct P: Encodable { let p_product: String }
+    return try await call { try await db.rpc("dev_purchase", params: P(p_product: product)).execute().value }
+  }
+
+  // MARK: Hesap
+
+  static func blocks() async throws -> [BlockedUser] { try await call { try await db.rpc("my_blocks").execute().value } }
+
+  static func unblock(_ user: UUID) async throws {
+    struct P: Encodable { let p_user: UUID }
+    try await call { _ = try await db.rpc("unblock_user", params: P(p_user: user)).execute() }
+  }
+
+  static func deleteAccount() async throws { try await call { _ = try await db.rpc("delete_account").execute() } }
+
   /// Kendi klasörüne iki dosya yükler: {uid}/{id}.jpg ve {uid}/{id}_t.jpg
   static func uploadPhoto(id: UUID, user: UUID, full: Data, thumb: Data) async throws {
     let bucket = db.storage.from("photos")

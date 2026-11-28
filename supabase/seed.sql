@@ -72,3 +72,6 @@ end
 $$;
 create trigger dev_seed_likers after insert on public.photos
   for each row execute function dev.seed_likers_like_new_photo();
+
+-- Yerel: mağaza bağlanmadan önce simülatörde kredi paketi denemek için (canlıda kapalı kalır).
+update public.app_config set value = 'true' where key = 'dev_purchases';
