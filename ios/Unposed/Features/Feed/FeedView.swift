@@ -97,6 +97,9 @@ struct FeedTile: View {
             .frame(maxHeight: .infinity, alignment: .bottom)
         }
       }
+      .overlay(alignment: .topTrailing) {
+        if let m = item.mood.flatMap(Mood.init(rawValue:)) { MoodSticker(mood: m, compact: true).padding(6) }
+      }
       .overlay(alignment: .topLeading) {
         if item.boosted {
           Text("Öne çıkarıldı").font(Typo.body(10.5, weight: .semibold)).foregroundStyle(Palette.accentInk)

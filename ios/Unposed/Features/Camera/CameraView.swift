@@ -14,6 +14,8 @@ struct CameraView: View {
   @State private var busy = false
   @State private var rejection: String?
   @State private var sampleSeed = Int.random(in: 0..<1000)
+  @State private var mood: Mood?
+  @State private var caption = ""
 
   private var useSample: Bool {
     #if targetEnvironment(simulator)
@@ -47,6 +49,7 @@ struct CameraView: View {
           checkBanner(rejection, ok: false)
         } else if shot != nil {
           checkBanner("Cihazında kontrol edildi, kare uygun.", ok: true)
+          if chatSend == nil { CaptionComposer(mood: $mood, note: $caption).padding(.bottom, 12) }
         }
         controls.padding(.horizontal, 18).padding(.bottom, 20)
       }
@@ -152,7 +155,7 @@ struct CameraView: View {
   }
 
   private func retake() {
-    shot = nil; rejection = nil; sampleSeed = Int.random(in: 0..<1000)
+    shot = nil; rejection = nil; mood = nil; caption = ""; sampleSeed = Int.random(in: 0..<1000)
   }
 
   private func publish() async {
@@ -166,7 +169,12 @@ struct CameraView: View {
     do {
       try await API.uploadPhoto(id: id, user: me, full: shot.full, thumb: shot.thumb)
       let before = model.state?.balance ?? 0
-      let state = try await API.createPhoto(id: id, clientCheck: shot.check)
+      var state = try await API.createPhoto(id: id, clientCheck: shot.check)
+      let n = caption.trimmingCharacters(in: .whitespacesAndNewlines)
+      if mood != nil || !n.isEmpty {
+        // Not yazılamazsa kare yine yayında kalır; kullanıcı Profil'den ekleyebilir.
+        if let s = try? await API.setCaption(mood: mood, note: n.isEmpty ? nil : n) { state = s }
+      }
       if let p = state.activePhoto {
         MediaStore.shared.store(shot.preview, for: p.path)
         if let thumb = UIImage(data: shot.thumb) { MediaStore.shared.store(thumb, for: p.thumbPath) }

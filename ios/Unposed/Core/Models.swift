@@ -27,11 +27,14 @@ struct ActivePhoto: Codable, Equatable {
   let likeCount: Int
   let boosted: Bool
   let boostedUntil: Date?
+  let mood: String?
+  let note: String?
+  let captionLocked: Bool?
 
   enum CodingKeys: String, CodingKey {
-    case id, path, boosted
+    case id, path, boosted, mood, note
     case thumbPath = "thumb_path", createdAt = "created_at", expiresAt = "expires_at", likeCount = "like_count"
-    case boostedUntil = "boosted_until"
+    case boostedUntil = "boosted_until", captionLocked = "caption_locked"
   }
 }
 
@@ -135,11 +138,13 @@ struct FeedItem: Codable, Identifiable, Hashable {
   let expiresAt: Date
   let path: String
   let thumbPath: String
+  var mood: String? = nil
+  var note: String? = nil
 
   var id: UUID { photoId }
 
   enum CodingKeys: String, CodingKey {
-    case age, boosted, path
+    case age, boosted, path, mood, note
     case photoId = "photo_id", userId = "user_id", displayName = "display_name", cityName = "city_name"
     case likeCount = "like_count", likedByMe = "liked_by_me", isMine = "is_mine", isMatch = "is_match"
     case createdAt = "created_at", expiresAt = "expires_at", thumbPath = "thumb_path"
@@ -258,6 +263,24 @@ enum ReportReason: String, CaseIterable {
     case .irrelevant: "Boş ya da alakasız kare"
     case .harassment: "Taciz ya da tehdit"
     case .fake: "Sahte hesap ya da dolandırıcılık"
+    }
+  }
+}
+
+/// Karedeki duygu (sunucudaki sabit listeyle aynı: photos.mood).
+enum Mood: String, CaseIterable, Identifiable {
+  case iyi, sakin, uykulu, heyecanli, dusunceli, huzunlu, flortoz, eriyor
+  var id: String { rawValue }
+  var emoji: String {
+    switch self {
+    case .iyi: "😊"; case .sakin: "😌"; case .uykulu: "😴"; case .heyecanli: "🤩"
+    case .dusunceli: "🤔"; case .huzunlu: "🥲"; case .flortoz: "😏"; case .eriyor: "🫠"
+    }
+  }
+  var label: String {
+    switch self {
+    case .iyi: "iyi"; case .sakin: "sakin"; case .uykulu: "uykulu"; case .heyecanli: "heyecanlı"
+    case .dusunceli: "düşünceli"; case .huzunlu: "hüzünlü"; case .flortoz: "flörtöz"; case .eriyor: "eriyor"
     }
   }
 }

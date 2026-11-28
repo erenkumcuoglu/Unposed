@@ -11,6 +11,10 @@ struct ViewerView: View {
   var standalone: [FeedItem] = []
   @State private var forward = true
   @State private var reporting = false
+  @State private var confirmDelete = false
+  /// Aşağı sürükleyince kapanma (Instagram gibi): kare parmağı izler, bırakınca ya kapanır ya geri yerine oturur.
+  @State private var drag: CGSize = .zero
+  private var dragProgress: Double { min(1, max(0, drag.height / 400)) }
   @AppStorage("viewer.hinted") private var hinted = false
 
   private func item(at i: Int) -> FeedItem? {
@@ -22,7 +26,8 @@ struct ViewerView: View {
   var body: some View {
     let current = item(at: index)
     ZStack {
-      Palette.ink.ignoresSafeArea()
+      Palette.ink.opacity(1 - dragProgress).ignoresSafeArea()
+      ZStack {
       if let current {
         RemoteImage(path: current.path, placeholder: current.thumbPath)
           .id(current.id)
@@ -37,8 +42,34 @@ struct ViewerView: View {
           .onTapGesture(coordinateSpace: .local) { p in step(p.x < g.size.width / 3 ? -1 : 1) }
       }
       .ignoresSafeArea()
-      if let current { overlay(current) }
+      }
+      .mask { RoundedRectangle(cornerRadius: drag == .zero ? 0 : 28, style: .continuous).ignoresSafeArea() }
+      .ignoresSafeArea()
+      .scaleEffect(1 - dragProgress * 0.25)
+      .offset(x: drag.width * 0.4, y: max(0, drag.height))
+      if let current {
+        overlay(current)
+          .opacity(1 - dragProgress * 2)
+          .offset(x: drag.width * 0.4, y: max(0, drag.height))
+      }
     }
+    .simultaneousGesture(
+        DragGesture(minimumDistance: 14)
+          .onChanged { v in
+            // Yalnızca aşağı doğru, dikey ağırlıklı sürükleme.
+            guard v.translation.height > 0, abs(v.translation.height) > abs(v.translation.width) else { return }
+            drag = v.translation
+          }
+          .onEnded { v in
+            if drag.height > 120 || v.predictedEndTranslation.height > 380 {
+              withAnimation(.easeOut(duration: 0.18)) { drag.height += 300 }
+              dismiss()
+            } else {
+              withAnimation(.spring(response: 0.35, dampingFraction: 0.8)) { drag = .zero }
+            }
+          }
+      )
+    .presentationBackground(.clear)
     .statusBarHidden()
     .toastHost()
     .paywallHost()
@@ -46,6 +77,11 @@ struct ViewerView: View {
       feed.adopt(standalone)
       if let c = current, !c.isMine { Task { await API.recordViews([c.id], opened: true) } }
       if !hinted && order.count > 1 { hinted = true; app.show("Sonraki kare için sağa, önceki için sola dokun.") }
+    }
+    .confirmationDialog("Karen silinsin mi?", isPresented: $confirmDelete, titleVisibility: .visible) {
+      Button("Kareyi sil", role: .destructive) { Task { await deleteOwn() } }
+    } message: {
+      Text(PhotoDeleteCopy.message)
     }
     .sheet(isPresented: $reporting) {
       if let current {
@@ -77,9 +113,22 @@ struct ViewerView: View {
           }
           .foregroundStyle(Palette.paper).accessibilityLabel("Raporla veya engelle")
         }
+        if c.isMine {
+          RoundIconButton(systemName: "trash", label: "Kareyi sil") { confirmDelete = true }
+        }
         RoundIconButton(systemName: "xmark", label: "Kapat") { dismiss() }
       }
+      if let m = c.mood.flatMap(Mood.init(rawValue:)) {
+        MoodSticker(mood: m).padding(.top, 16)
+      }
       Spacer()
+      if let note = c.note {
+        Text("“\(note)”").font(Typo.body(17, weight: .medium)).foregroundStyle(Palette.paper)
+          .padding(.horizontal, 14).padding(.vertical, 10)
+          .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+          .environment(\.colorScheme, .dark)
+          .padding(.bottom, 12)
+      }
       Text("\(c.displayName), \(c.age)").font(Typo.display(34)).displayTracking(34).foregroundStyle(Palette.paper)
       Text("\(c.cityName) · \(c.likeCount) beğeni").font(Typo.body(15)).foregroundStyle(Palette.paper.opacity(0.85))
         .padding(.top, 4).padding(.bottom, 18)
@@ -126,6 +175,14 @@ struct ViewerView: View {
     if let c = item(at: next), !c.isMine { Task { await API.recordViews([c.id], opened: true) } }
   }
 
+  private func deleteOwn() async {
+    do {
+      app.apply(try await API.deletePhoto())
+      dismiss()
+      app.show("Karen silindi.")
+    } catch { app.show(AppError.from(error).errorDescription) }
+  }
+
   private func block(_ c: FeedItem) async {
     do {
       try await API.block(c.userId)
@@ -135,4 +192,25 @@ struct ViewerView: View {
       app.revision += 1
     } catch { app.show(AppError.from(error).errorDescription) }
   }
+}
+
+/// Karenin üstünde duygu etiketi (çıkartma gibi, hafif eğik).
+struct MoodSticker: View {
+  let mood: Mood
+  var compact = false
+  var body: some View {
+    HStack(spacing: compact ? 0 : 6) {
+      Text(mood.emoji).font(.system(size: compact ? 16 : 22))
+      if !compact { Text(mood.label).font(Typo.body(14, weight: .semibold)).foregroundStyle(Palette.ink) }
+    }
+    .padding(.horizontal, compact ? 5 : 12).padding(.vertical, compact ? 3 : 7)
+    .background(Palette.paper, in: Capsule())
+    .shadow(color: .black.opacity(0.35), radius: 6, y: 3)
+    .rotationEffect(.degrees(compact ? 0 : -6))
+    .accessibilityLabel("Duygu: \(mood.label)")
+  }
+}
+
+enum PhotoDeleteCopy {
+  static let message = "Karen akıştan hemen kalkar. Yeni bir kare paylaşana kadar kimseyi beğenemez ve yeni kimseye yazamazsın; açık sohbetlerin sürer."
 }

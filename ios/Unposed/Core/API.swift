@@ -115,6 +115,15 @@ enum API {
     return try await call { try await db.rpc("dev_purchase", params: P(p_product: product)).execute().value }
   }
 
+  // MARK: Kare
+
+  static func setCaption(mood: Mood?, note: String?) async throws -> AppState {
+    struct P: Encodable { let p_mood: String?; let p_note: String? }
+    return try await call { try await db.rpc("set_photo_caption", params: P(p_mood: mood?.rawValue, p_note: note)).execute().value }
+  }
+
+  static func deletePhoto() async throws -> AppState { try await call { try await db.rpc("delete_photo").execute().value } }
+
   // MARK: Hesap
 
   static func blocks() async throws -> [BlockedUser] { try await call { try await db.rpc("my_blocks").execute().value } }

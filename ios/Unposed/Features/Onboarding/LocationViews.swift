@@ -7,7 +7,7 @@ struct LocationAskView: View {
 
   var body: some View {
     ZStack(alignment: .bottom) {
-      Color.black.opacity(0.6).ignoresSafeArea()
+      MapIllustration()
       VStack(alignment: .leading, spacing: 0) {
         Capsule().fill(Palette.line).frame(width: 36, height: 5).frame(maxWidth: .infinity).padding(.bottom, 18)
         Text("Şehrini konumundan alalım.").font(Typo.display(28)).displayTracking(28).foregroundStyle(Palette.paper)

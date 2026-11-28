@@ -47,13 +47,13 @@ private struct Collage: View {
     GeometryReader { g in
       let w = g.size.width, h = g.size.height
       ZStack(alignment: .topLeading) {
-        Polaroid(caption: "3 dk önce", hue: 0.03)
+        Polaroid(caption: "3 dk önce", hue: 0.03, image: "SplashSea")
           .frame(width: w * 0.48)
           .modifier(Place(x: w * 0.50, y: h * 0.20, rot: 6, state: pageB))
-        Polaroid(caption: "az önce", hue: 0.58)
+        Polaroid(caption: "az önce", hue: 0.58, image: "SplashBoat")
           .frame(width: w * 0.44)
           .modifier(Place(x: w * 0.22, y: h * 0.46, rot: -2, state: pageC))
-        Polaroid(caption: "şimdi · Kadıköy", hue: 0.09)
+        Polaroid(caption: "şimdi · Kadıköy", hue: 0.09, image: "SplashNow")
           .frame(width: w * 0.54)
           .modifier(Place(x: w * 0.04, y: h * 0.08, rot: -7, state: pageA))
           .zIndex(page == 1 ? 2 : 0)
@@ -102,15 +102,17 @@ private struct RelativeOffset: ViewModifier {
   }
 }
 
-/// Polaroid çerçevesi. İçerik soyut bir yer tutucu: gerçek kullanıcı fotoğrafı yok (PRODUCT.md, "uydurulmamalı").
+/// Polaroid çerçevesi. Görseller Unsplash lisanslı örnek fotoğraflar (Resources/IMAGE_CREDITS.md); kullanıcı fotoğrafı değil.
 struct Polaroid: View {
   let caption: String
   let hue: Double
+  var image: String? = nil
   var body: some View {
     VStack(alignment: .leading, spacing: 0) {
       LinearGradient(colors: [Color(hue: hue, saturation: 0.55, brightness: 0.62), Color(hue: hue + 0.05, saturation: 0.7, brightness: 0.2)],
                      startPoint: .topLeading, endPoint: .bottomTrailing)
         .aspectRatio(4 / 5, contentMode: .fit)
+        .overlay { if let image { Image(image).resizable().scaledToFill() } }
         .clipShape(RoundedRectangle(cornerRadius: 2))
       Text(caption).font(Typo.body(11, weight: .medium)).foregroundStyle(Color(hex: 0x5C5248))
         .padding(.top, 6).padding(.bottom, 8).padding(.leading, 2)

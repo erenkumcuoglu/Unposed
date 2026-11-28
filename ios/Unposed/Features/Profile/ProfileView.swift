@@ -11,6 +11,8 @@ struct ProfileView: View {
   @State private var invite = false
   @State private var blocked = false
   @State private var deleting = false
+  @State private var captioning = false
+  @State private var confirmPhotoDelete = false
   @State private var busy = false
   @State private var notifications: UNAuthorizationStatus?
 
@@ -31,6 +33,13 @@ struct ProfileView: View {
           }
           .disabled(busy)
           .padding(.horizontal, 18).padding(.top, 10)
+          list {
+            if photo.captionLocked != true {
+              Button { captioning = true } label: { row("Duygu ve not ekle", chevron: true) }
+              divider
+            }
+            Button { confirmPhotoDelete = true } label: { row("Kareyi sil", tint: Palette.danger) }
+          }
         } else if let p {
           EmptyCard(title: "\(p.displayName), \(p.age) · \(p.homeCity?.name ?? "")",
                     message: "Şu an yayında karen yok. Profil fotoğrafın, çektiğin son karedir.") {
@@ -76,6 +85,15 @@ struct ProfileView: View {
       Button("Çıkış yap", role: .destructive) { Task { await app.signOut() } }
     }
     .sheet(isPresented: $invite) { InviteSheet() }
+    .sheet(isPresented: $captioning) { CaptionSheet() }
+    .confirmationDialog("Karen silinsin mi?", isPresented: $confirmPhotoDelete, titleVisibility: .visible) {
+      Button("Kareyi sil", role: .destructive) {
+        Task {
+          do { app.apply(try await API.deletePhoto()); app.show("Karen silindi.") }
+          catch { app.show(AppError.from(error).errorDescription) }
+        }
+      }
+    } message: { Text(PhotoDeleteCopy.message) }
     .sheet(isPresented: $blocked) { BlockedSheet() }
     .sheet(isPresented: $deleting) { DeleteAccountSheet() }
     .task(id: scenePhase) { notifications = await UNUserNotificationCenter.current().notificationSettings().authorizationStatus }
@@ -87,6 +105,9 @@ struct ProfileView: View {
       LinearGradient(stops: [.init(color: .clear, location: 0.55), .init(color: .black.opacity(0.8), location: 1)],
                      startPoint: .top, endPoint: .bottom)
       VStack(alignment: .leading, spacing: 4) {
+        if let note = photo.note {
+          Text("“\(note)”").font(Typo.body(15, weight: .medium)).padding(.bottom, 6)
+        }
         Text("\(p.displayName), \(p.age)").font(Typo.display(30)).displayTracking(30)
         HStack(spacing: 0) {
           Text("\(p.homeCity?.name ?? "") · ")
@@ -95,6 +116,9 @@ struct ProfileView: View {
         .font(Typo.body(14)).foregroundStyle(Palette.paper.opacity(0.85))
       }
       .padding(.horizontal, 18).padding(.bottom, 16)
+    }
+    .overlay(alignment: .topTrailing) {
+      if let m = photo.mood.flatMap(Mood.init(rawValue:)) { MoodSticker(mood: m).padding(14) }
     }
     .overlay(alignment: .topLeading) {
       if let until = photo.boostedUntil, until > .now {
