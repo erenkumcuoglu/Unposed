@@ -36,6 +36,7 @@ Emülatör Mac'e `10.0.2.2` adresinden ulaşır; hata ayıklama derlemesi `http:
 - **Yayın derlemesi** Supabase adresi boş; uygulama "Sunucu ayarı eksik" der. Bulut proje açılınca `release` bloğu doldurulur.
 - **Deneme satın alması** (`dev_purchase`): iOS ile aynı; Google Play Billing + RevenueCat (#18) bağlanana kadar.
 - **Simge** geçici ("u." vektörü).
+- **Tanıtım fotoğrafları** Unsplash lisanslı örnek görseller (`licenses/IMAGE_CREDITS.md`), iOS ile aynı.
 
 ## Yapı
 - `app/` uygulama durumu (`AppModel`), yönlendirme (`RootScreen`), uygulama kilidi (`AppLock`)

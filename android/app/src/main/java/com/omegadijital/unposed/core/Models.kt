@@ -55,6 +55,9 @@ data class ActivePhoto(
   @SerialName("like_count") val likeCount: Int,
   val boosted: Boolean = false,
   @SerialName("boosted_until") val boostedUntil: Millis? = null,
+  val mood: String? = null,
+  val note: String? = null,
+  @SerialName("caption_locked") val captionLocked: Boolean? = null,
 )
 
 /** Kredi paketi (app_config.credit_packs). Gerçek fiyat mağazadan gelir. */
@@ -120,6 +123,8 @@ data class FeedItem(
   @SerialName("expires_at") val expiresAt: Millis,
   val path: String,
   @SerialName("thumb_path") val thumbPath: String,
+  val mood: String? = null,
+  val note: String? = null,
 ) {
   val id get() = photoId
 }
@@ -230,3 +235,11 @@ enum class ReportReason(val raw: String, val label: String) {
   FAKE("fake", "Sahte hesap ya da dolandırıcılık"),
 }
 
+
+/** Karedeki duygu (sunucudaki sabit listeyle aynı: photos.mood). */
+enum class Mood(val raw: String, val emoji: String, val label: String) {
+  IYI("iyi", "😊", "iyi"), SAKIN("sakin", "😌", "sakin"), UYKULU("uykulu", "😴", "uykulu"),
+  HEYECANLI("heyecanli", "🤩", "heyecanlı"), DUSUNCELI("dusunceli", "🤔", "düşünceli"),
+  HUZUNLU("huzunlu", "🥲", "hüzünlü"), FLORTOZ("flortoz", "😏", "flörtöz"), ERIYOR("eriyor", "🫠", "eriyor");
+  companion object { fun of(raw: String?) = entries.firstOrNull { it.raw == raw } }
+}

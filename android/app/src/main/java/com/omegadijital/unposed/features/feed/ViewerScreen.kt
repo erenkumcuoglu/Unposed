@@ -26,6 +26,11 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.outlined.Close
+import androidx.compose.material.icons.outlined.Delete
+import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.animation.core.VectorConverter
 import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.material.icons.outlined.Flag
 import androidx.compose.material3.DropdownMenu
@@ -81,6 +86,10 @@ fun ViewerScreen(request: ViewerRequest, feed: FeedModel, onClose: () -> Unit) {
   var index by remember { mutableIntStateOf(request.index) }
   var forward by remember { mutableStateOf(true) }
   var reporting by remember { mutableStateOf(false) }
+  var confirmDelete by remember { mutableStateOf(false) }
+  // Aşağı sürükleyince kapanma: kare parmağı izler, bırakınca ya kapanır ya yerine oturur (eşik 120 dp ya da hızlı fiske).
+  val drag = remember { androidx.compose.animation.core.Animatable(androidx.compose.ui.geometry.Offset.Zero, androidx.compose.ui.geometry.Offset.VectorConverter) }
+  val density = androidx.compose.ui.platform.LocalDensity.current
 
   fun item(i: Int): FeedItem? {
     val id = order.getOrNull(i) ?: return null
@@ -108,10 +117,42 @@ fun ViewerScreen(request: ViewerRequest, feed: FeedModel, onClose: () -> Unit) {
   }
 
   val current = item(index)
-  BoxWithConstraints(Modifier.fillMaxSize().background(Palette.ink)) {
+  val progress = (drag.value.y / with(density) { 400.dp.toPx() }).coerceIn(0f, 1f)
+  BoxWithConstraints(
+    Modifier.fillMaxSize().background(Palette.ink.copy(alpha = 1f - progress))
+      .pointerInput(Unit) {
+        val tracker = androidx.compose.ui.input.pointer.util.VelocityTracker()
+        var vertical = false
+        detectDragGestures(
+          onDragStart = { tracker.resetTracking(); vertical = false },
+          onDragEnd = {
+            val v = tracker.calculateVelocity().y
+            val close = drag.value.y > 120.dp.toPx() || v > 1600f
+            scope.launch {
+              if (close) { drag.animateTo(drag.value + androidx.compose.ui.geometry.Offset(0f, 300.dp.toPx()), tween(180)); onClose() }
+              else drag.animateTo(androidx.compose.ui.geometry.Offset.Zero, androidx.compose.animation.core.spring(0.8f, 400f))
+            }
+          },
+          onDragCancel = { scope.launch { drag.animateTo(androidx.compose.ui.geometry.Offset.Zero) } },
+        ) { change, amount ->
+          tracker.addPosition(change.uptimeMillis, change.position)
+          val next = drag.value + amount
+          // Yalnızca aşağı doğru, dikey ağırlıklı sürükleme.
+          if (!vertical && next.y > 0 && kotlin.math.abs(next.y) > kotlin.math.abs(next.x)) vertical = true
+          if (vertical) { change.consume(); scope.launch { drag.snapTo(androidx.compose.ui.geometry.Offset(next.x, maxOf(0f, next.y))) } }
+        }
+      },
+  ) {
     val width = constraints.maxWidth
+    val dragged = Modifier.graphicsLayer {
+      translationX = drag.value.x * 0.4f; translationY = drag.value.y
+      val sc = 1f - progress * 0.25f; scaleX = sc; scaleY = sc
+      clip = drag.value != androidx.compose.ui.geometry.Offset.Zero
+      shape = androidx.compose.foundation.shape.RoundedCornerShape(28.dp)
+    }
     AnimatedContent(
-      index,
+      targetState = index,
+      modifier = dragged,
       transitionSpec = {
         slideInHorizontally(tween(450, easing = Motion.easing)) { if (forward) it else -it } togetherWith fadeOut(tween(300))
       },
@@ -126,10 +167,10 @@ fun ViewerScreen(request: ViewerRequest, feed: FeedModel, onClose: () -> Unit) {
     // Dokunma alanı: sol üçte bir geri, kalanı ileri.
     Box(Modifier.fillMaxSize().pointerInput(width) { detectTapGestures { p -> step(if (p.x < width / 3f) -1 else 1) } })
     if (current != null) {
-      Column(Modifier.fillMaxSize().safeDrawingPadding().padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 20.dp)) {
+      Column(Modifier.fillMaxSize().graphicsLayer { translationX = drag.value.x * 0.4f; translationY = drag.value.y; alpha = (1f - progress * 2f).coerceAtLeast(0f) }.safeDrawingPadding().padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 20.dp)) {
         Segments(order.size, index, current.expiresAt)
         Row(Modifier.padding(top = 10.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-          Countdown(current.expiresAt, Typo.body(13.5f, FontWeight.SemiBold), suffix = " sonra kaybolur", modifier = Modifier.weight(1f))
+          Countdown(current.expiresAt, Typo.body(13.5f, FontWeight.SemiBold).copy(shadow = androidx.compose.ui.graphics.Shadow(Color.Black.copy(alpha = 0.6f), blurRadius = 12f)), suffix = " sonra kaybolur", modifier = Modifier.weight(1f))
           if (!current.isMine) {
             var menu by remember { mutableStateOf(false) }
             Box {
@@ -151,9 +192,20 @@ fun ViewerScreen(request: ViewerRequest, feed: FeedModel, onClose: () -> Unit) {
               }
             }
           }
+          if (current.isMine) RoundIconButton(Icons.Outlined.Delete, "Kareyi sil") { confirmDelete = true }
           RoundIconButton(Icons.Outlined.Close, "Kapat") { onClose() }
         }
+        com.omegadijital.unposed.core.Mood.of(current.mood)?.let {
+          com.omegadijital.unposed.features.camera.MoodSticker(it, Modifier.padding(top = 16.dp))
+        }
         Spacer(Modifier.weight(1f))
+        current.note?.let {
+          Text(
+            "“$it”", style = Typo.body(17f, FontWeight.Medium), color = Palette.paper,
+            modifier = Modifier.padding(bottom = 12.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(18.dp))
+              .background(Color(0xB31A1614)).padding(horizontal = 14.dp, vertical = 10.dp),
+          )
+        }
         Text("${current.displayName}, ${current.age}", style = Typo.display(34f), color = Palette.paper, maxLines = 2, overflow = TextOverflow.Ellipsis)
         Text(
           "${current.cityName} · ${current.likeCount} beğeni", style = Typo.body(15f), color = Palette.paper.copy(alpha = 0.85f),
@@ -173,6 +225,7 @@ fun ViewerScreen(request: ViewerRequest, feed: FeedModel, onClose: () -> Unit) {
       }
     }
   }
+  if (confirmDelete) com.omegadijital.unposed.features.camera.DeletePhotoDialog({ confirmDelete = false }) { onClose() }
   if (reporting && current != null) {
     ReportReasonsSheet("Raporlar ekibimize gider. Eşiği aşan kareler öncelikle incelenir.", onDismiss = { reporting = false }) { r ->
       app.scope.launch {

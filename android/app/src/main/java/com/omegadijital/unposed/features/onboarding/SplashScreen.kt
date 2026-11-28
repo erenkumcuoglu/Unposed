@@ -48,6 +48,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
+import com.omegadijital.unposed.R
 import com.omegadijital.unposed.app.LocalApp
 import com.omegadijital.unposed.app.Phase
 import com.omegadijital.unposed.design.Motion
@@ -116,9 +117,9 @@ private fun Collage(page: Int, modifier: Modifier) {
     val a = when (page) { 1 -> Place(0.18f, 0.16f, 10f, 1.12f); 2 -> Place(-0.04f, 0.10f, -3f); else -> Place() }
     val b = when (page) { 1 -> Place(0.30f, -0.10f, 8f, alpha = 0.35f); 2 -> Place(-0.08f, 0.04f, 3f); else -> Place() }
     val c = when (page) { 1 -> Place(-0.40f, 0.30f, -12f, alpha = 0.35f); 2 -> Place(dy = 0.30f, alpha = 0f); else -> Place() }
-    PlacedPolaroid("3 dk önce", 0.03f, w * 0.48f, w * 0.50f, h * 0.20f, 6f, b, 0f)
-    PlacedPolaroid("az önce", 0.58f, w * 0.44f, w * 0.22f, h * 0.46f, -2f, c, 0f)
-    PlacedPolaroid("şimdi · Kadıköy", 0.09f, w * 0.54f, w * 0.04f, h * 0.08f, -7f, a, if (page == 1) 2f else 0f)
+    PlacedPolaroid("3 dk önce", 0.03f, w * 0.48f, w * 0.50f, h * 0.20f, 6f, b, 0f, R.drawable.splash_sea)
+    PlacedPolaroid("az önce", 0.58f, w * 0.44f, w * 0.22f, h * 0.46f, -2f, c, 0f, R.drawable.splash_boat)
+    PlacedPolaroid("şimdi · Kadıköy", 0.09f, w * 0.54f, w * 0.04f, h * 0.08f, -7f, a, if (page == 1) 2f else 0f, R.drawable.splash_now)
     val heart by animateFloatAsState(if (page == 2) 1f else 0.001f, tween(500, 200, Motion.easing), label = "heart")
     Box(
       Modifier.zIndex(3f).offset(x = w / 2 - 32.dp, y = h * 0.38f).size(64.dp)
@@ -129,7 +130,7 @@ private fun Collage(page: Int, modifier: Modifier) {
 }
 
 @Composable
-private fun PlacedPolaroid(caption: String, hue: Float, width: Dp, x: Dp, y: Dp, rot: Float, s: Place, z: Float) {
+private fun PlacedPolaroid(caption: String, hue: Float, width: Dp, x: Dp, y: Dp, rot: Float, s: Place, z: Float, image: Int? = null) {
   val spec = tween<Float>(900, easing = Motion.easing)
   val dx by animateFloatAsState(s.dx, spec, label = "dx")
   val dy by animateFloatAsState(s.dy, spec, label = "dy")
@@ -137,7 +138,7 @@ private fun PlacedPolaroid(caption: String, hue: Float, width: Dp, x: Dp, y: Dp,
   val sc by animateFloatAsState(s.scale, spec, label = "s")
   val al by animateFloatAsState(s.alpha, spec, label = "a")
   Polaroid(
-    caption, hue,
+    caption, hue, image,
     Modifier.zIndex(z).offset(x = x, y = y).width(width)
       .graphicsLayer {
         translationX = size.width * dx; translationY = size.height * dy
@@ -146,9 +147,9 @@ private fun PlacedPolaroid(caption: String, hue: Float, width: Dp, x: Dp, y: Dp,
   )
 }
 
-/** Polaroid çerçevesi. İçerik soyut bir yer tutucu: gerçek kullanıcı fotoğrafı yok (PRODUCT.md, "uydurulmamalı"). */
+/** Polaroid çerçevesi. Görseller Unsplash lisanslı örnek fotoğraflar (licenses/IMAGE_CREDITS.md); kullanıcı fotoğrafı değil. */
 @Composable
-fun Polaroid(caption: String, hue: Float, modifier: Modifier = Modifier) {
+fun Polaroid(caption: String, hue: Float, image: Int? = null, modifier: Modifier = Modifier) {
   Column(
     modifier.shadow(15.dp, RoundedCornerShape(4.dp), ambientColor = Color.Black, spotColor = Color.Black)
       .background(Palette.paper, RoundedCornerShape(4.dp)).padding(start = 8.dp, end = 8.dp, top = 8.dp),
@@ -157,7 +158,12 @@ fun Polaroid(caption: String, hue: Float, modifier: Modifier = Modifier) {
       Modifier.fillMaxWidth().aspectRatio(4f / 5f).clip(RoundedCornerShape(2.dp)).background(
         Brush.linearGradient(listOf(Color.hsv(hue * 360f, 0.55f, 0.62f), Color.hsv(((hue + 0.05f) % 1f) * 360f, 0.7f, 0.2f)))
       )
-    )
+    ) {
+      if (image != null) androidx.compose.foundation.Image(
+        androidx.compose.ui.res.painterResource(image), null, Modifier.matchParentSize(),
+        contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+      )
+    }
     Text(
       caption, style = Typo.body(11f, FontWeight.Medium), color = Color(0xFF5C5248),
       modifier = Modifier.padding(top = 6.dp, bottom = 8.dp, start = 2.dp),

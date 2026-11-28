@@ -154,6 +154,9 @@ fun FeedTile(item: FeedItem, modifier: Modifier = Modifier) {
       Text("${item.likeCount}", style = Typo.body(12.5f, FontWeight.SemiBold).monospacedDigits(), color = Palette.paper)
     }
     Box(Modifier.align(Alignment.BottomStart).fillMaxWidth(left).height(3.dp).background(Palette.paper))
+    com.omegadijital.unposed.core.Mood.of(item.mood)?.let {
+      com.omegadijital.unposed.features.camera.MoodSticker(it, Modifier.align(Alignment.TopEnd).padding(6.dp), compact = true)
+    }
     if (item.boosted) {
       Text(
         "Öne çıkarıldı", style = Typo.body(10.5f, FontWeight.SemiBold), color = Palette.accentInk,

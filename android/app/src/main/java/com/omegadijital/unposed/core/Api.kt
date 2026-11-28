@@ -107,6 +107,13 @@ object Api {
 
   suspend fun devPurchase(product: String): PurchaseResult = rpc("dev_purchase", buildJsonObject { put("p_product", product) })
 
+  // Kare
+
+  suspend fun setCaption(mood: Mood?, note: String?): AppState =
+    rpc("set_photo_caption", buildJsonObject { put("p_mood", mood?.raw); put("p_note", note) })
+
+  suspend fun deletePhoto(): AppState = rpc("delete_photo")
+
   // Hesap
 
   suspend fun blocks(): List<BlockedUser> = rpc("my_blocks")

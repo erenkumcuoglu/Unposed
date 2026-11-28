@@ -106,6 +106,8 @@ fun CameraScreen(onClose: () -> Unit, chatSend: (suspend (FramePipeline.Output) 
   var front by remember { mutableStateOf(true) }
   var hasCamera by remember { mutableStateOf(true) }
   var sampleSeed by remember { mutableIntStateOf((0..999).random()) }
+  var mood by remember { mutableStateOf<com.omegadijital.unposed.core.Mood?>(null) }
+  var caption by remember { mutableStateOf("") }
   val flash = remember { Animatable(0f) }
   val capture = remember { ImageCapture.Builder().setCaptureMode(ImageCapture.CAPTURE_MODE_MINIMIZE_LATENCY).build() }
   val previewView = remember { PreviewView(context).apply { scaleType = PreviewView.ScaleType.FILL_CENTER; implementationMode = PreviewView.ImplementationMode.COMPATIBLE } }
@@ -156,7 +158,7 @@ fun CameraScreen(onClose: () -> Unit, chatSend: (suspend (FramePipeline.Output) 
     busy = false
   }
 
-  fun retake() { shot = null; rejection = null; sampleSeed = (0..999).random() }
+  fun retake() { shot = null; rejection = null; mood = null; caption = ""; sampleSeed = (0..999).random() }
 
   suspend fun publish() {
     val s = shot ?: return
@@ -171,7 +173,12 @@ fun CameraScreen(onClose: () -> Unit, chatSend: (suspend (FramePipeline.Output) 
     try {
       Api.uploadPhoto(id, me, s.full, s.thumb)
       val before = app.state?.balance ?: 0
-      val state = Api.createPhoto(id, s.check)
+      var state = Api.createPhoto(id, s.check)
+      val n = caption.trim()
+      if (mood != null || n.isNotEmpty()) {
+        // Not yazılamazsa kare yine yayında kalır; kullanıcı Profil'den ekleyebilir.
+        runCatching { Api.setCaption(mood, n.ifEmpty { null }) }.getOrNull()?.let { state = it }
+      }
       state.activePhoto?.let { p -> MediaStore.store(s.preview, p.path); MediaStore.store(s.thumbBitmap, p.thumbPath) }
       app.apply(state)
       onClose()
@@ -225,7 +232,12 @@ fun CameraScreen(onClose: () -> Unit, chatSend: (suspend (FramePipeline.Output) 
         }
       }
       Spacer(Modifier.weight(1f))
-      rejection?.let { CheckBanner(it, ok = false) } ?: run { if (shot != null) CheckBanner("Cihazında kontrol edildi, kare uygun.", ok = true) }
+      rejection?.let { CheckBanner(it, ok = false) } ?: run {
+        if (shot != null) {
+          CheckBanner("Cihazında kontrol edildi, kare uygun.", ok = true)
+          if (chatSend == null) Box(Modifier.padding(bottom = 12.dp)) { CaptionComposer(mood, { mood = it }, caption, { caption = it }) }
+        }
+      }
       Box(Modifier.padding(horizontal = 18.dp).padding(bottom = 20.dp)) {
         if (shot == null) {
           Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(14.dp)) {
@@ -243,7 +255,7 @@ fun CameraScreen(onClose: () -> Unit, chatSend: (suspend (FramePipeline.Output) 
               }
             }
             Text(
-              note, style = Typo.body(13f), color = Palette.paper.copy(alpha = 0.9f), textAlign = TextAlign.Center,
+              note, style = Typo.body(13f).copy(shadow = androidx.compose.ui.graphics.Shadow(Color.Black, blurRadius = 12f)), color = Palette.paper.copy(alpha = 0.9f), textAlign = TextAlign.Center,
               modifier = Modifier.shadow(0.dp),
             )
           }

@@ -69,7 +69,8 @@ fun LocationAskScreen() {
     if (granted) locate() else app.phase = Phase.LocationWall
   }
 
-  Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.6f)), contentAlignment = Alignment.BottomCenter) {
+  Box(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
+    MapIllustration()
     Column(
       Modifier.fillMaxWidth().clip(RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)).background(Palette.surface)
         .navigationBarsPadding().padding(start = 20.dp, end = 20.dp, top = 10.dp, bottom = 30.dp),

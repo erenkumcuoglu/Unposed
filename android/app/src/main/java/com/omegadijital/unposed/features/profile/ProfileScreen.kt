@@ -87,6 +87,8 @@ fun ProfileScreen() {
   var blocked by remember { mutableStateOf(false) }
   var deleting by remember { mutableStateOf(false) }
   var busy by remember { mutableStateOf(false) }
+  var captioning by remember { mutableStateOf(false) }
+  var confirmPhotoDelete by remember { mutableStateOf(false) }
   var notificationsOn by remember { mutableStateOf(NotificationManagerCompat.from(context).areNotificationsEnabled()) }
   var notificationsAsked by remember { mutableStateOf(context.getSharedPreferences("unposed", 0).getBoolean("notifications.asked", false)) }
   val cfg = app.config
@@ -129,6 +131,13 @@ fun ProfileScreen() {
               busy = false
             }
           }
+        }
+        Group {
+          if (photo.captionLocked != true) {
+            ListRow("Duygu ve not ekle", chevron = true) { captioning = true }
+            RowDivider()
+          }
+          ListRow("Kareyi sil", tint = Palette.danger) { confirmPhotoDelete = true }
         }
       } else if (p != null) {
         EmptyCard(
@@ -177,6 +186,8 @@ fun ProfileScreen() {
     )
   }
   if (invite) InviteSheet { invite = false }
+  if (captioning) com.omegadijital.unposed.features.camera.CaptionSheet { captioning = false }
+  if (confirmPhotoDelete) com.omegadijital.unposed.features.camera.DeletePhotoDialog({ confirmPhotoDelete = false })
   if (blocked) BlockedSheet { blocked = false }
   if (deleting) DeleteAccountSheet { deleting = false }
 }
@@ -188,8 +199,12 @@ private fun Card(photo: ActivePhoto, p: Profile) {
     RemoteImage(photo.path, Modifier.fillMaxSize(), placeholder = photo.thumbPath)
     Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0.55f to Color.Transparent, 1f to Color.Black.copy(alpha = 0.8f))))
     Column(Modifier.align(Alignment.BottomStart).padding(start = 18.dp, end = 18.dp, bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+      photo.note?.let { Text("“$it”", style = Typo.body(15f, FontWeight.Medium), color = Palette.paper, modifier = Modifier.padding(bottom = 6.dp)) }
       Text("${p.displayName}, ${p.age}", style = Typo.display(30f), color = Palette.paper)
       Countdown(photo.expiresAt, Typo.body(14f), Palette.paper.copy(alpha = 0.85f), prefix = "${p.homeCity?.name ?: ""} · ", suffix = " kaldı")
+    }
+    com.omegadijital.unposed.core.Mood.of(photo.mood)?.let {
+      com.omegadijital.unposed.features.camera.MoodSticker(it, Modifier.align(Alignment.TopEnd).padding(14.dp))
     }
     val until = photo.boostedUntil
     if (until != null && until > now) {
