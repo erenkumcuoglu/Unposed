@@ -109,12 +109,8 @@ fun ChatScreen(otherId: String, onClose: () -> Unit) {
   /** Fotoğraf yalnızca açık ve yanıt beklemeyen sohbette. */
   val canPhoto = (info?.isOpen ?: false) && !waiting && info?.incomingRequest == false
 
-  // open_chat ve chat_messages okundu işaretini yazar; bu da sohbet satırında UPDATE olayı doğurur.
-  // Kendi okumamızın olayına yeniden yüklemeyle karşılık vermemek için kısa bir süre olayları yok sayarız (döngü önlemi).
-  val lastRead = remember { longArrayOf(0L) }
   suspend fun load() {
     try {
-      lastRead[0] = System.currentTimeMillis()
       val i = Api.openChat(otherId)
       info = i
       val c = i.conversationId
@@ -199,8 +195,6 @@ fun ChatScreen(otherId: String, onClose: () -> Unit) {
     }
     val j1 = inserts.onEach { load() }.launchIn(scope)
     val j2 = updates.onEach {
-      if (System.currentTimeMillis() - lastRead[0] < 2500) return@onEach
-      lastRead[0] = System.currentTimeMillis()
       runCatching { Api.openChat(otherId) }.getOrNull()?.let { info = it }
     }.launchIn(scope)
     scope.launch { runCatching { channel.subscribe() } }

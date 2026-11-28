@@ -101,7 +101,16 @@ class AppLock(context: Context) {
   /** Arka plana geçince kilitlenir. Sistem şifre ekranı da uygulamayı durdurur; o sırada sayılmaz. */
   fun onStop() { if (enabled && !authenticating) { locked = true; autoPrompt = true } }
 
-  fun consumeAutoPrompt(): Boolean = (autoPrompt && enabled && locked).also { autoPrompt = false }
+  fun consumeAutoPrompt(): Boolean { disableIfUnavailable(); return (autoPrompt && enabled && locked).also { autoPrompt = false } }
+
+  /** Telefonun ekran kilidi kaldırıldıysa doğrulama imkânsızdır; kullanıcı dışarıda kalmasın diye kilit kapanır. */
+  fun disableIfUnavailable() {
+    if (enabled && !available) {
+      enabled = false; locked = false
+      prefs.edit().putBoolean("applock.enabled", false).apply()
+      applyRecents()
+    }
+  }
 
   suspend fun unlock() {
     if (!enabled || !locked) return

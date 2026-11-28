@@ -68,6 +68,7 @@ class AppModel(context: Context) {
 
   fun start() {
     if (!Backend.configured) { phase = Phase.Misconfigured; return }
+    lock.disableIfUnavailable()
     scope.launch {
       Backend.client.auth.sessionStatus.collect { s ->
         when (s) {
