@@ -8,6 +8,7 @@ enum Phase: Equatable {
   case splash
   case signIn
   case setup
+  case appLockOffer // ilk açılışta bir kez: Face ID kilidi ister misin?
   case location     // konum izni istenir (ilk kez)
   case locationWall // izin verilmedi: geçilemeyen açıklama ekranı
   case main
@@ -34,6 +35,9 @@ final class AppModel {
   var celebration: Int?
 
   let location = LocationService()
+  let lock = AppLock()
+  /// Kayıt yarım kaldıysa yeni açılışta oturum atılır ve tanıtım baştan gösterilir.
+  private var restartingOnboarding = false
   private var authTask: Task<Void, Never>?
 
   var profile: Profile? { state?.profile }
@@ -53,7 +57,8 @@ final class AppModel {
           if session != nil { await self.refresh() } else if self.phase == .loading { self.phase = .splash }
         case .signedOut:
           self.state = nil
-          self.phase = .signIn
+          self.phase = self.restartingOnboarding ? .splash : .signIn
+          self.restartingOnboarding = false
         default: break
         }
       }
@@ -63,7 +68,14 @@ final class AppModel {
   /// Sunucudaki duruma göre doğru ekrana yönlendirir.
   func refresh() async {
     do {
-      apply(try await API.myState())
+      let s = try await API.myState()
+      // Kayıt tamamlanmadan kapatılan uygulama yeniden açılınca tanıtımdan başlar.
+      if phase == .loading, s.profile == nil {
+        restartingOnboarding = true
+        await signOut()
+        return
+      }
+      apply(s)
     } catch {
       if case .server(code: "not_authenticated") = AppError.from(error) {
         await signOut()
@@ -80,6 +92,10 @@ final class AppModel {
     MediaStore.shared.ownerPrefix = s.profile.map { $0.id.uuidString.lowercased() + "/" }
     revision += 1
     guard let p = s.profile else { phase = .setup; return }
+    if !lock.asked && lock.available {
+      phase = .appLockOffer
+      return
+    }
     if p.homeCity == nil {
       if phase != .locationWall { phase = location.isDenied ? .locationWall : .location }
       return

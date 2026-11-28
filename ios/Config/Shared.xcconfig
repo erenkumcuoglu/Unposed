@@ -25,6 +25,7 @@ INFOPLIST_KEY_UISupportedInterfaceOrientations = UIInterfaceOrientationPortrait
 INFOPLIST_KEY_UIUserInterfaceStyle = Dark
 INFOPLIST_KEY_UIStatusBarStyle = UIStatusBarStyleLightContent
 INFOPLIST_KEY_NSCameraUsageDescription = Unposed kareleri yalnızca uygulama içindeki kamerayla çekilir; galeri kapalı.
+INFOPLIST_KEY_NSFaceIDUsageDescription = İstersen Unposed açılırken Face ID sorar; sohbetlerin ve karelerin başkasına görünmez.
 INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = Sana şehrindeki kareleri göstermek için yaklaşık konumundan şehrini buluruz. Yalnızca şehrin görünür, tam konumun saklanmaz.
 
 ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon

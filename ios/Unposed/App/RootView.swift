@@ -16,6 +16,7 @@ struct RootView: View {
       case .splash: SplashView()
       case .signIn: SignInView()
       case .setup: SetupView()
+      case .appLockOffer: AppLockOfferView()
       case .location: LocationAskView()
       case .locationWall: LocationWallView()
       case .main: MainView()
@@ -25,7 +26,9 @@ struct RootView: View {
     .toastHost()
     .paywallHost()
     .fullScreenCover(isPresented: $model.cameraOpen) { CameraView() }
+    .onAppear { model.lock.update(); if model.lock.locked { Task { await model.lock.unlock() } } }
     .onChange(of: scenePhase) { _, phase in
+      model.lock.sceneChanged(to: phase)
       // Ayarlar'dan konum izni verip dönen kullanıcı için duvarı yeniden dene.
       if phase == .active, model.phase == .locationWall, model.location.isAuthorized {
         Task { try? await model.updateCity(announce: true); if model.phase == .main { model.cameraOpen = true } }

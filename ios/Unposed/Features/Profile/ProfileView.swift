@@ -48,6 +48,12 @@ struct ProfileView: View {
         list {
           Button { Task { await notificationsTapped() } } label: { row("Bildirimler", detail: notificationLabel) }
           divider
+          if app.lock.available {
+            Button { Task { await app.lock.setEnabled(!app.lock.enabled) } } label: {
+              row("\(app.lock.methodName.capitalizedFirst) kilidi", detail: app.lock.enabled ? "Açık" : "Kapalı")
+            }
+            divider
+          }
           Button { blocked = true } label: { row("Engellenenler", chevron: true) }
           divider
           Button { openURL(URL(string: "https://unposed.omegadijital.com/topluluk-kurallari/")!) } label: { row("Topluluk kuralları", chevron: true) }
