@@ -10,8 +10,13 @@
 // tam ölçüyü kabul eder.
 //
 // Ortam değişkenleri: CMS_URL, CMS_ANON_KEY (CMS'in herkese açık anahtarı), PANEL_ORIGINS (virgüllü),
-// UNPOSED_PUBLIC_URL (imzalı adreslerin tarayıcıdan açılacak kökü; yerelde gerekli).
+// UNPOSED_PUBLIC_URL (imzalı adreslerin tarayıcıdan açılacak kökü; yerelde gerekli),
+// PERSONA_WORKER_KEY (Mac'teki üretim işçisinin anahtarı; yoksa işçi kapısı kapalıdır).
 // SUPABASE_URL ve SUPABASE_SERVICE_ROLE_KEY Supabase tarafından sağlanır.
+//
+// İkinci kapı: üretim işçisi (Eren'in Mac'i, karar günlüğü 2026-12-01). `x-worker-key` başlığıyla gelir,
+// CMS'e sorulmaz; yalnızca `worker_*` işlemlerini yapabilir: nabız, kuyruktan iş alma, kare yükleme, bitirme.
+// İşçi veritabanına doğrudan bağlanmaz ve servis anahtarını hiç görmez.
 
 import { createClient } from 'npm:@supabase/supabase-js@2.49.4'
 
@@ -21,6 +26,7 @@ const PUBLIC_URL = (Deno.env.get('UNPOSED_PUBLIC_URL') ?? SUPABASE_URL).replace(
 const CMS_URL = (Deno.env.get('CMS_URL') ?? '').replace(/\/$/, '')
 const CMS_ANON_KEY = Deno.env.get('CMS_ANON_KEY') ?? ''
 const ORIGINS = (Deno.env.get('PANEL_ORIGINS') ?? 'http://localhost:5273,http://127.0.0.1:5273').split(',').map((s) => s.trim())
+const WORKER_KEY = Deno.env.get('PERSONA_WORKER_KEY') ?? ''
 
 const db = createClient(SUPABASE_URL, SERVICE_KEY, { auth: { persistSession: false, autoRefreshToken: false } })
 
@@ -186,6 +192,94 @@ async function listFolder(prefix: string, limit = 24) {
   return files.map((f) => ({ name: f.name, created_at: f.created_at, url: urls[`${prefix}/${f.name}`] }))
 }
 
+function toB64(bytes: Uint8Array): string {
+  let s = ''
+  for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode(...bytes.subarray(i, i + 0x8000))
+  return btoa(s)
+}
+
+// Kareyi uygulamanın kovasına koyar ve personanın aktif karesi yapar (elle yükleme ve onaylı üretim aynı yol).
+async function publishPhoto(persona: string, m: string, full: Uint8Array, thumb: Uint8Array) {
+  const id = crypto.randomUUID()
+  const paths = [`${persona}/${id}.jpg`, `${persona}/${id}_t.jpg`]
+  await upload('photos', paths[0], full)
+  await upload('photos', paths[1], thumb)
+  try {
+    await rpc('persona_create_photo', { p_persona: persona, p_mod: m, p_photo_id: id })
+  } catch (e) {
+    await db.storage.from('photos').remove(paths)
+    throw e
+  }
+  // Tutarlılık için kare geçmişi: yalnızca panelde görünür; uygulamanın kovasından bağımsız.
+  await db.storage.from('persona-desk').upload(`${persona}/history/${id}_t.jpg`, thumb, { contentType: 'image/jpeg' })
+  return { id }
+}
+
+// Stüdyo görünümüne imzalı adresler eklenir (çapa, referanslar, üretilen kareler).
+type StudioRaw = {
+  anchor: null | { id: string; path: string }
+  refs: { id: string; path: string }[]
+  frames: { id: string; path: string; thumb_path: string }[]
+  [k: string]: unknown
+}
+async function studio(s: StudioRaw) {
+  const urls = await sign('persona-desk', [s.anchor?.path, ...s.refs.map((r) => r.path), ...s.frames.flatMap((f) => [f.path, f.thumb_path])])
+  return {
+    ...s,
+    anchor: s.anchor ? { ...s.anchor, url: urls[s.anchor.path] } : null,
+    refs: s.refs.map((r) => ({ ...r, url: urls[r.path] })),
+    frames: s.frames.map((f) => ({ ...f, url: urls[f.path], thumb_url: urls[f.thumb_path] })),
+  }
+}
+
+// ── İşçi kapısı (Mac'teki üretim işçisi) ─────────────────────────────────
+function sameSecret(a: string, b: string) {
+  const x = new TextEncoder().encode(a), y = new TextEncoder().encode(b)
+  let diff = x.length ^ y.length
+  for (let i = 0; i < Math.max(x.length, y.length); i++) diff |= (x[i] ?? 0) ^ (y[i] ?? 0)
+  return diff === 0
+}
+
+async function handleWorker(key: string, b: Body): Promise<unknown> {
+  if (!WORKER_KEY) throw new HttpError(503, 'worker_not_configured')
+  if (!sameSecret(key, WORKER_KEY)) throw new HttpError(401, 'not_authenticated')
+  const worker = (str(b.worker) ?? 'mac').replace(/[^\w .-]/g, '').slice(0, 60) || 'mac'
+  switch (b.action) {
+    case 'worker_beat':
+      return rpc('persona_worker_beat', { p_worker: worker, p_state: str(b.state) ?? 'idle', p_detail: str(b.detail) })
+    case 'worker_claim': {
+      const job = await rpc<null | { refs: string[]; [k: string]: unknown }>('persona_worker_claim', { p_worker: worker })
+      if (!job) return null
+      const urls = await sign('persona-desk', job.refs)
+      return { ...job, ref_urls: job.refs.map((p) => urls[p]).filter(Boolean) }
+    }
+    case 'worker_frame': {
+      const job = uuid(b.job_id)
+      const j = await rpc<{ persona_id: string }>('persona_worker_job', { p_worker: worker, p_job: job })
+      const full = exactJpeg(b.full, FULL, MAX_PHOTO)
+      const thumb = exactJpeg(b.thumb, THUMB, MAX_PHOTO)
+      const id = crypto.randomUUID()
+      const paths = [`${j.persona_id}/gen/${id}.jpg`, `${j.persona_id}/gen/${id}_t.jpg`]
+      await upload('persona-desk', paths[0], full)
+      await upload('persona-desk', paths[1], thumb)
+      try {
+        await rpc('persona_worker_frame', {
+          p_worker: worker, p_job: job, p_frame: id, p_path: paths[0], p_thumb: paths[1],
+          p_seed: Number.isInteger(b.seed) ? b.seed : null, p_model: str(b.model),
+        })
+      } catch (e) {
+        await db.storage.from('persona-desk').remove(paths)
+        throw e
+      }
+      return { id }
+    }
+    case 'worker_finish':
+      return rpc('persona_worker_finish', { p_worker: worker, p_job: uuid(b.job_id), p_ok: b.ok === true, p_error: str(b.error) })
+    default:
+      throw new HttpError(400, 'unknown_action')
+  }
+}
+
 // ── İşlemler ─────────────────────────────────────────────────────────────
 function requireAdmin(mod: Mod) {
   if (!['super_admin', 'admin'].includes(mod.role)) throw new HttpError(403, 'forbidden')
@@ -266,43 +360,107 @@ async function handle(mod: Mod, b: Body): Promise<unknown> {
 
     case 'upload_photo': {
       const persona = uuid(b.persona_id)
-      const full = exactJpeg(b.full, FULL, MAX_PHOTO)
-      const thumb = exactJpeg(b.thumb, THUMB, MAX_PHOTO)
-      const id = crypto.randomUUID()
-      const paths = [`${persona}/${id}.jpg`, `${persona}/${id}_t.jpg`]
-      await upload('photos', paths[0], full)
-      await upload('photos', paths[1], thumb)
-      try {
-        await rpc('persona_create_photo', { p_persona: persona, p_mod: m, p_photo_id: id })
-      } catch (e) {
-        await db.storage.from('photos').remove(paths)
-        throw e
-      }
-      // Tutarlılık için kare geçmişi: yalnızca panelde görünür; uygulamanın kovasından bağımsız.
-      await db.storage.from('persona-desk').upload(`${persona}/history/${id}_t.jpg`, thumb, { contentType: 'image/jpeg' })
-      return { id }
+      return publishPhoto(persona, m, exactJpeg(b.full, FULL, MAX_PHOTO), exactJpeg(b.thumb, THUMB, MAX_PHOTO))
     }
     case 'history':
       return listFolder(`${uuid(b.persona_id)}/history`, 12)
 
-    case 'refs':
-      return listFolder(`${uuid(b.persona_id)}/ref`, 12)
+    // ── Referans kareler: kaynağı ve (gerçek kişiyse) yazılı onayı kayıtlı (karar günlüğü 2026-12-01).
     case 'add_ref': {
+      requireAdmin(mod)
       const persona = uuid(b.persona_id)
       const raw = b64(b.image)
       const isPng = raw[0] === 0x89 && raw[1] === 0x50
       const bytes = isPng ? raw : cleanJpeg(raw).bytes
       if (bytes.length > MAX_REF) throw new HttpError(400, 'too_large')
-      await rpc('persona_likers', { p_persona: persona }) // persona değilse 'not_persona'
-      await upload('persona-desk', `${persona}/ref/${crypto.randomUUID()}.${isPng ? 'png' : 'jpg'}`, bytes, isPng ? 'image/png' : 'image/jpeg')
-      return listFolder(`${persona}/ref`, 12)
+      const source = b.source === 'upload_person' ? 'upload_person' : b.source === 'upload_ai' ? 'upload_ai' : null
+      if (!source || b.confirmed !== true) throw new HttpError(400, 'consent_required')
+      const consentOn = str(b.consent_on)
+      if (consentOn && !/^\d{4}-\d{2}-\d{2}$/.test(consentOn)) throw new HttpError(400, 'consent_required')
+      const id = crypto.randomUUID()
+      const path = `${persona}/ref/${id}.${isPng ? 'png' : 'jpg'}`
+      await upload('persona-desk', path, bytes, isPng ? 'image/png' : 'image/jpeg')
+      try {
+        return await studio(await rpc('persona_add_ref', {
+          p_persona: persona, p_mod: m, p_id: id, p_path: path, p_source: source,
+          p_consent_person: str(b.consent_person), p_consent_on: consentOn, p_consent_note: str(b.consent_note), p_confirmed: true,
+        }))
+      } catch (e) {
+        await db.storage.from('persona-desk').remove([path])
+        throw e
+      }
     }
     case 'remove_ref': {
+      requireAdmin(mod)
       const persona = uuid(b.persona_id)
-      const name = str(b.name)
-      if (!name || !/^[0-9a-f-]{36}\.(jpg|png)$/.test(name)) throw new HttpError(400, 'invalid_id')
-      await db.storage.from('persona-desk').remove([`${persona}/ref/${name}`])
-      return listFolder(`${persona}/ref`, 12)
+      const path = await rpc<string>('persona_remove_ref', { p_persona: persona, p_mod: m, p_ref: uuid(b.ref_id) })
+      await db.storage.from('persona-desk').remove([path])
+      return studio(await rpc('persona_studio', { p_persona: persona }))
+    }
+    case 'set_anchor':
+      requireAdmin(mod)
+      return studio(await rpc('persona_set_anchor', { p_persona: uuid(b.persona_id), p_mod: m, p_ref: uuid(b.ref_id) }))
+
+    // ── Üretim kuyruğu ve üretilen kareler
+    case 'queue_job': {
+      requireAdmin(mod)
+      const kind = b.kind === 'anchor' ? 'anchor' : b.kind === 'frame' ? 'frame' : null
+      if (!kind) throw new HttpError(400, 'bad_request')
+      const count = Math.min(Math.max(Number(b.count) || (kind === 'anchor' ? 4 : 2), 1), 4)
+      return studio(await rpc('persona_queue_job', {
+        p_persona: uuid(b.persona_id), p_mod: m, p_kind: kind, p_inputs: kind === 'frame' ? b.inputs : null,
+        p_prompt: str(b.prompt), p_negative: str(b.negative) ?? '', p_count: count,
+      }))
+    }
+    case 'cancel_job':
+      requireAdmin(mod)
+      return studio(await rpc('persona_cancel_job', { p_persona: uuid(b.persona_id), p_mod: m, p_job: uuid(b.job_id) }))
+    case 'frame_decide': {
+      requireAdmin(mod)
+      const status = ['approved', 'rejected', 'pending'].includes(b.status as string) ? b.status : null
+      if (!status) throw new HttpError(400, 'bad_request')
+      return studio(await rpc('persona_frame_decide', { p_persona: uuid(b.persona_id), p_mod: m, p_frame: uuid(b.frame_id), p_status: status }))
+    }
+    case 'frame_to_ref': {
+      // Üretilmiş kare referansa (istenirse çapaya) çevrilir: dosya kopyalanır, kaynak "generated" yazılır.
+      requireAdmin(mod)
+      const persona = uuid(b.persona_id), frame = uuid(b.frame_id)
+      const s = await rpc<{ frames: { id: string; path: string }[] }>('persona_studio', { p_persona: persona })
+      const f = s.frames.find((x) => x.id === frame)
+      if (!f) throw new HttpError(400, 'not_found')
+      const id = crypto.randomUUID()
+      const path = `${persona}/ref/${id}.jpg`
+      const { error } = await db.storage.from('persona-desk').copy(f.path, path)
+      if (error) throw new HttpError(500, 'upload_failed')
+      try {
+        return await studio(await rpc('persona_frame_to_ref', { p_persona: persona, p_mod: m, p_frame: frame, p_ref: id, p_path: path, p_anchor: b.anchor === true }))
+      } catch (e) {
+        await db.storage.from('persona-desk').remove([path])
+        throw e
+      }
+    }
+    case 'frame_publish': {
+      // Onaylanan kare personanın uygulamadaki aktif karesi olur (Profil ve kare'den yüklemeyle aynı yol).
+      requireAdmin(mod)
+      const persona = uuid(b.persona_id), frame = uuid(b.frame_id)
+      const p = await rpc<{ path: string; thumb_path: string }>('persona_frame_for_publish', { p_persona: persona, p_mod: m, p_frame: frame })
+      const [full, thumb] = await Promise.all([p.path, p.thumb_path].map(async (path) => {
+        const { data, error } = await db.storage.from('persona-desk').download(path)
+        if (error || !data) throw new HttpError(500, 'upload_failed')
+        return new Uint8Array(await data.arrayBuffer())
+      }))
+      const { id } = await publishPhoto(persona, m, exactJpeg(toB64(full), FULL, MAX_PHOTO), exactJpeg(toB64(thumb), THUMB, MAX_PHOTO))
+      return studio(await rpc('persona_frame_published', { p_persona: persona, p_mod: m, p_frame: frame, p_photo: id }))
+    }
+    case 'purge_images': {
+      // Personanın bütün referans ve üretilmiş kareleri: kayıtlar, dosyalar ve işler. Yalnızca super admin.
+      if (mod.role !== 'super_admin') throw new HttpError(403, 'forbidden')
+      const persona = uuid(b.persona_id)
+      const paths = await rpc<string[]>('persona_purge_images', { p_persona: persona, p_mod: m })
+      const { data: legacy } = await db.storage.from('persona-desk').list(`${persona}/ref`, { limit: 100 })
+      const all = [...paths, ...(legacy ?? []).filter((f) => f.id).map((f) => `${persona}/ref/${f.name}`)]
+      for (let i = 0; i < all.length; i += 100) await db.storage.from('persona-desk').remove(all.slice(i, i + 100))
+      return studio(await rpc('persona_studio', { p_persona: persona }))
     }
 
     case 'report':
@@ -311,19 +469,19 @@ async function handle(mod: Mod, b: Body): Promise<unknown> {
 
     // ── Persona stüdyosu: okumak herkese (Personalar'da okunur özet), yazmak admin'e; kilidi açmak super admin'e.
     case 'studio_get':
-      return rpc('persona_studio', { p_persona: uuid(b.persona_id) })
+      return studio(await rpc('persona_studio', { p_persona: uuid(b.persona_id) }))
     case 'set_dna':
       requireAdmin(mod)
-      return rpc('persona_set_dna', { p_persona: uuid(b.persona_id), p_mod: m, p_dna: b.dna })
+      return studio(await rpc('persona_set_dna', { p_persona: uuid(b.persona_id), p_mod: m, p_dna: b.dna }))
     case 'lock_dna': {
       const lock = b.lock === true
       if (lock) requireAdmin(mod)
       else if (mod.role !== 'super_admin') throw new HttpError(403, 'forbidden')
-      return rpc('persona_lock_dna', { p_persona: uuid(b.persona_id), p_mod: m, p_lock: lock })
+      return studio(await rpc('persona_lock_dna', { p_persona: uuid(b.persona_id), p_mod: m, p_lock: lock }))
     }
     case 'save_variant':
       requireAdmin(mod)
-      return rpc('persona_save_variant', { p_persona: uuid(b.persona_id), p_mod: m, p_inputs: b.inputs, p_prompt: str(b.prompt) })
+      return studio(await rpc('persona_save_variant', { p_persona: uuid(b.persona_id), p_mod: m, p_inputs: b.inputs, p_prompt: str(b.prompt) }))
 
     // CMS Kullanıcılar raporu (karar günlüğü 2026-11-28): izleyici zaten panel_persona_access'te reddedilir.
     case 'users': {
@@ -353,9 +511,15 @@ Deno.serve(async (req) => {
     new Response(JSON.stringify(body), { status, headers: { ...headers, 'Content-Type': 'application/json' } })
   if (req.method !== 'POST') return json(405, { error: 'method_not_allowed' })
   try {
+    const workerKey = req.headers.get('x-worker-key')
+    if (workerKey !== null) {
+      const body = (await req.json().catch(() => null)) as Body | null
+      if (!body || typeof body.action !== 'string' || !body.action.startsWith('worker_')) throw new HttpError(400, 'invalid_request')
+      return json(200, { data: (await handleWorker(workerKey, body)) ?? null })
+    }
     const mod = await moderator(req.headers.get('x-cms-token'))
     const body = (await req.json().catch(() => null)) as Body | null
-    if (!body || typeof body.action !== 'string') throw new HttpError(400, 'invalid_request')
+    if (!body || typeof body.action !== 'string' || body.action.startsWith('worker_')) throw new HttpError(400, 'invalid_request')
     return json(200, { data: (await handle(mod, body)) ?? null })
   } catch (e) {
     if (e instanceof HttpError) return json(e.status, { error: e.code })
