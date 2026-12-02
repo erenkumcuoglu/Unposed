@@ -27,7 +27,11 @@ object Backend {
       supabaseKey = if (configured) key else "unconfigured",
     ) {
       defaultSerializer = KotlinXSerializer(json)
-      install(Auth)
+      install(Auth) {
+        // Apple ile Giriş (OAuth web akışı) dönüşü: unposed://auth-callback (AndroidManifest ve Supabase Redirect URLs)
+        scheme = "unposed"
+        host = "auth-callback"
+      }
       install(Postgrest)
       install(Storage)
       install(Realtime)
@@ -58,6 +62,10 @@ sealed class AppError(message: String?) : Exception(message) {
         "need_photo" -> "Yeni biriyle etkileşmek için önce bir kare paylaş."
         "photo_unavailable" -> "Bu kare artık yayında değil."
         "account_inactive" -> "Hesabın şu an kullanılamıyor."
+        "account_banned" -> "Bu hesapla Unposed kullanılamıyor."
+        "home_city_locked" -> "Şehrin zaten kayıtlı; sonradan değiştirilemez."
+        "invalid_city" -> "Bu şehir listede yok."
+        "manual_city_disabled" -> "Şehri elle seçmek şu an kapalı. Konumunu kullanarak devam et."
         "upload_missing" -> "Kare yüklenemedi. Yeniden dene."
         "caption_locked" -> "Bu karenin notu zaten yazıldı."
         "note_too_long" -> "Not en fazla 140 karakter olabilir."

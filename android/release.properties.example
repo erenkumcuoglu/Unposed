@@ -1,0 +1,13 @@
+# Bu dosyayı release.properties adıyla kopyala ve doldur. release.properties git'e girmez.
+# Boş kalan değer "henüz yok" demektir; uygulama ilgili yerde anlaşılır bir mesaj gösterir.
+
+# Bulut Supabase projesi (Project Settings → API). Yalnızca yayın derlemesi kullanır; hata ayıklama yerel sunucuya bağlanır.
+supabaseUrl=
+supabaseAnonKey=
+
+# Google Cloud → APIs & Services → Credentials → OAuth 2.0 Client IDs → "Web application" türündeki istemcinin kimliği
+# (…apps.googleusercontent.com). Android istemcisinin değil, web istemcisinin kimliği.
+googleWebClientId=
+
+# RevenueCat → Project → API keys → Google Play uygulamasının herkese açık SDK anahtarı (goog_ ile başlar).
+revenueCatApiKey=

@@ -1,3 +1,5 @@
+import java.util.Properties
+
 plugins {
   id("com.android.application")
   id("org.jetbrains.kotlin.android")
@@ -5,18 +7,48 @@ plugins {
   id("org.jetbrains.kotlin.plugin.serialization")
 }
 
+// Gizli değerler git'e girmez. İki yerden okunur (önce gelen kazanır):
+//   1) Gradle özelliği: -Punposed.supabaseUrl=... ya da ~/.gradle/gradle.properties
+//   2) android/release.properties (örnek: release.properties.example)
+// İmza: android/keystore.properties (örnek: keystore.properties.example). Dosya yoksa yayın derlemesi imzasız çıkar.
+fun loadProps(name: String) = Properties().apply {
+  val f = rootProject.file(name)
+  if (f.exists()) f.inputStream().use { load(it) }
+}
+val releaseProps = loadProps("release.properties")
+val keystoreProps = loadProps("keystore.properties")
+fun secret(key: String): String = (findProperty("unposed.$key") as String?) ?: releaseProps.getProperty(key, "")
+fun quoted(v: String) = "\"" + v.replace("\\", "\\\\").replace("\"", "\\\"") + "\""
+
 android {
   namespace = "com.omegadijital.unposed"
-  compileSdk = 35
+  // Google Play: yeni uygulama ve güncellemeler Android 16 (API 36) hedeflemeli (31 Ağustos 2026'dan beri).
+  compileSdk = 36
 
   defaultConfig {
-    // GEÇİCİ: paket kimliği henüz kesinleşmedi (app-profile.yaml → bundle_ids boş), iOS ile aynı.
+    // Paket kimliği kalıcı (Eren, 2 Aralık 2026). Play'de ilk yüklemeyle kilitlenir.
     applicationId = "com.omegadijital.unposed"
     minSdk = 26
-    targetSdk = 35
+    targetSdk = 36
     versionCode = 1
-    versionName = "0.1.0"
+    versionName = "1.0.0"
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+    // İki derlemede de aynı kaynaktan; boşken ilgili düğme anlaşılır bir mesaj gösterir.
+    buildConfigField("String", "GOOGLE_WEB_CLIENT_ID", quoted(secret("googleWebClientId")))
+    buildConfigField("String", "REVENUECAT_API_KEY", quoted(secret("revenueCatApiKey")))
+    // Apple ile Giriş (Supabase OAuth web akışı) dönüş adresi: unposed://auth-callback
+    manifestPlaceholders["authScheme"] = "unposed"
+  }
+
+  signingConfigs {
+    if (keystoreProps.getProperty("storeFile", "").isNotEmpty()) {
+      create("release") {
+        storeFile = rootProject.file(keystoreProps.getProperty("storeFile"))
+        storePassword = keystoreProps.getProperty("storePassword")
+        keyAlias = keystoreProps.getProperty("keyAlias")
+        keyPassword = keystoreProps.getProperty("keyPassword")
+      }
+    }
   }
 
   buildTypes {
@@ -31,9 +63,10 @@ android {
       )
     }
     release {
-      // Bulut proje açılınca doldurulur; boşken uygulama "Sunucu ayarı eksik" der.
-      buildConfigField("String", "SUPABASE_URL", "\"\"")
-      buildConfigField("String", "SUPABASE_ANON_KEY", "\"\"")
+      // Bulut proje adresi ve anahtarı release.properties'ten; boşken uygulama "Sunucu ayarı eksik" der.
+      buildConfigField("String", "SUPABASE_URL", quoted(secret("supabaseUrl")))
+      buildConfigField("String", "SUPABASE_ANON_KEY", quoted(secret("supabaseAnonKey")))
+      signingConfigs.findByName("release")?.let { signingConfig = it }
       isMinifyEnabled = true
       proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
     }
@@ -67,6 +100,15 @@ dependencies {
   implementation("androidx.core:core-splashscreen:1.0.1")
   implementation("androidx.biometric:biometric:1.1.0")
   implementation("androidx.fragment:fragment-ktx:1.8.6")
+  implementation("androidx.browser:browser:1.8.0")
+
+  // Google ile Giriş: Credential Manager → Supabase signInWith(IDToken)
+  implementation("androidx.credentials:credentials:1.5.0")
+  implementation("androidx.credentials:credentials-play-services-auth:1.5.0")
+  implementation("com.google.android.libraries.identity.googleid:googleid:1.1.1")
+
+  // Kredi satın alma: RevenueCat (Play Billing 8.0.0; Play'in 31 Ağustos 2026 şartı)
+  implementation("com.revenuecat.purchases:purchases:9.29.1")
 
   // Sunucu: supabase-kt (iOS'taki supabase-swift ile aynı RPC'ler)
   implementation(platform("io.github.jan-tennert.supabase:bom:3.1.4"))

@@ -59,6 +59,7 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.withLink
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -91,6 +92,11 @@ fun PaywallScreen(context: PaywallContext) {
   var busy by remember { mutableStateOf(false) }
   val cfg = app.config
   val packs = cfg.packs
+  // Deneme satın alması yalnızca hata ayıklama derlemesinde ve sunucu izin verirse (yayın derlemesi hiç çağırmaz).
+  val devMode = com.omegadijital.unposed.BuildConfig.DEBUG && cfg.devPurchases
+  val activity = androidx.compose.ui.platform.LocalContext.current as android.app.Activity
+  var storePrices by remember { mutableStateOf<Map<String, String>>(emptyMap()) }
+  LaunchedEffect(packs.map { it.productId }) { storePrices = com.omegadijital.unposed.core.Store.prices(packs.map { it.productId }) }
   val pack: CreditPack? = packs.firstOrNull { it.productId == selected } ?: packs.firstOrNull { it.featured } ?: packs.firstOrNull()
 
   fun close() { app.paywall = null }
@@ -143,7 +149,7 @@ fun PaywallScreen(context: PaywallContext) {
         ) {
           Text("${p.credits}", style = Typo.display(30f).monospacedDigits(), color = Palette.paper)
           Text("kredi", style = Typo.body(12.5f), color = Palette.muted)
-          Text(p.examplePrice ?: "—", style = Typo.body(14f, FontWeight.SemiBold), color = Palette.paper, modifier = Modifier.padding(top = 6.dp))
+          Text(storePrices[p.productId] ?: (if (devMode) p.examplePrice else null) ?: "—", style = Typo.body(14f, FontWeight.SemiBold), color = Palette.paper, modifier = Modifier.padding(top = 6.dp))
         }
       }
     }
@@ -154,24 +160,60 @@ fun PaywallScreen(context: PaywallContext) {
       enabled = pack != null, busy = busy,
     ) {
       val p = pack ?: return@PillButton
-      if (!cfg.devPurchases) {
-        // Mağaza (Google Play + RevenueCat, #18) bağlanınca burası gerçek satın almayı başlatır.
+      if (devMode) {
+        busy = true
+        scope.launch {
+          try {
+            val r = Api.devPurchase(p.productId)
+            app.apply(r.state)
+            app.paywall = null
+            app.celebration = r.credits
+          } catch (e: Throwable) { app.show(AppError.from(e).description) }
+          busy = false
+        }
+        return@PillButton
+      }
+      if (!com.omegadijital.unposed.core.Store.configured) {
         app.show("Kredi satışı mağaza bağlantısından sonra açılacak.")
         return@PillButton
       }
       busy = true
       scope.launch {
-        try {
-          val r = Api.devPurchase(p.productId)
-          app.apply(r.state)
-          app.paywall = null
-          app.celebration = r.credits
-        } catch (e: Throwable) { app.show(AppError.from(e).description) }
+        val before = app.state?.balance ?: 0
+        when (val r = com.omegadijital.unposed.core.Store.purchase(activity, p.productId)) {
+          com.omegadijital.unposed.core.Store.Outcome.Purchased -> {
+            // Krediyi sunucu yazar (RevenueCat webhook); bakiye artana kadar kısa aralıklarla tazelenir.
+            var added = 0
+            repeat(10) {
+              if (added > 0) return@repeat
+              delay(1500)
+              app.refreshQuietly()
+              added = (app.state?.balance ?: 0) - before
+            }
+            app.paywall = null
+            if (added > 0) app.celebration = added
+            else app.show("Satın alma alındı. Krediler birkaç saniye içinde hesabına geçecek.")
+          }
+          com.omegadijital.unposed.core.Store.Outcome.Cancelled -> {}
+          is com.omegadijital.unposed.core.Store.Outcome.Failed -> app.show(r.message)
+        }
         busy = false
       }
     }
+    // Ön bilgilendirme (mesafeli satış): metin app_config.purchase_notice'ten, kesin hali avukattan gelecek (iOS ile aynı satır).
+    val notice = cfg.string("purchase_notice") ?: com.omegadijital.unposed.core.LegalCopy.PURCHASE_NOTICE_FALLBACK
     Text(
-      if (cfg.devPurchases) "Tek seferlik. Kredilerin süresi dolmaz. Yerel deneme: fiyatlar örnek, ödeme alınmaz." else "Tek seferlik. Kredilerin süresi dolmaz.",
+      androidx.compose.ui.text.buildAnnotatedString {
+        append("Tek seferlik. Kredilerin süresi dolmaz.")
+        if (devMode) append(" Yerel deneme: fiyatlar örnek, ödeme alınmaz.")
+        append(" $notice ")
+        withLink(
+          androidx.compose.ui.text.LinkAnnotation.Url(
+            com.omegadijital.unposed.core.Links.TERMS,
+            androidx.compose.ui.text.TextLinkStyles(androidx.compose.ui.text.SpanStyle(color = Palette.paper, textDecoration = androidx.compose.ui.text.style.TextDecoration.Underline)),
+          )
+        ) { append("Kullanım Şartları") }
+      },
       style = Typo.body(12.5f), color = Palette.muted, textAlign = TextAlign.Center,
       modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp).padding(top = 10.dp, bottom = 8.dp),
     )

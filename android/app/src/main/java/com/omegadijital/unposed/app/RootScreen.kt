@@ -47,11 +47,10 @@ import com.omegadijital.unposed.features.credits.PaywallScreen
 import com.omegadijital.unposed.features.onboarding.AppLockOfferScreen
 import com.omegadijital.unposed.features.onboarding.LocationAskScreen
 import com.omegadijital.unposed.features.onboarding.LockScreen
-import com.omegadijital.unposed.features.onboarding.LocationWallScreen
+import com.omegadijital.unposed.features.onboarding.HomeCityScreen
 import com.omegadijital.unposed.features.onboarding.SetupScreen
 import com.omegadijital.unposed.features.onboarding.SignInScreen
 import com.omegadijital.unposed.features.onboarding.SplashScreen
-import com.omegadijital.unposed.features.onboarding.locateAndOpenCamera
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -64,7 +63,7 @@ fun RootScreen() {
         when (phase) {
           Phase.Loading -> CircularProgressIndicator(Modifier.align(Alignment.Center), color = Palette.muted)
           Phase.Misconfigured -> EmptyCard(
-            "Sunucu ayarı eksik.", "Bu derlemenin Supabase adresi boş. app/build.gradle.kts içindeki yayın ayarlarını doldur.",
+            "Sunucu ayarı eksik.", "Bu derlemenin Supabase adresi boş. android/release.properties dosyasını doldur (örnek: release.properties.example).",
             Modifier.align(Alignment.Center).padding(24.dp),
           )
           Phase.Splash -> SplashScreen()
@@ -72,7 +71,7 @@ fun RootScreen() {
           Phase.Setup -> SetupScreen()
           Phase.AppLockOffer -> AppLockOfferScreen()
           Phase.Location -> LocationAskScreen()
-          Phase.LocationWall -> LocationWallScreen()
+          Phase.PickCity -> HomeCityScreen()
           Phase.Main -> MainScreen()
         }
       }
@@ -92,14 +91,15 @@ fun RootScreen() {
     if (app.lock.enabled && app.lock.locked) LockScreen()
   }
 
-  // Ayarlar'dan konum izni verip dönen kullanıcı için duvarı yeniden dene.
+  // Uygulama kilidi: arka plana geçince kilitlenir, dönüşte bir kez sorar.
   val lifecycle = LocalLifecycleOwner.current
   DisposableEffect(lifecycle) {
     val obs = LifecycleEventObserver { _, e ->
       if (e == Lifecycle.Event.ON_STOP) app.lock.onStop()
       if (e == Lifecycle.Event.ON_START && app.lock.consumeAutoPrompt()) app.scope.launch { app.lock.unlock() }
-      if (e == Lifecycle.Event.ON_RESUME && app.phase == Phase.LocationWall && app.location.isAuthorized) {
-        app.scope.launch { locateAndOpenCamera(app) }
+      // Ayarlar'dan konum izni verip dönen kullanıcı için şehri konumdan bul.
+      if (e == Lifecycle.Event.ON_RESUME && app.phase == Phase.PickCity && app.location.isAuthorized && !app.config.bool("manual_city_enabled")) {
+        app.scope.launch { com.omegadijital.unposed.features.onboarding.locateAndOpenCamera(app) }
       }
     }
     lifecycle.lifecycle.addObserver(obs)

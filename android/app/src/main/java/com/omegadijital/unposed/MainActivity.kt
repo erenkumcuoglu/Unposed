@@ -17,6 +17,9 @@ import com.omegadijital.unposed.app.LocalApp
 import com.omegadijital.unposed.app.RootScreen
 import com.omegadijital.unposed.design.Palette
 import com.omegadijital.unposed.features.feed.LocalScreenRecording
+import android.content.Intent
+import com.omegadijital.unposed.core.Backend
+import io.github.jan.supabase.auth.handleDeeplinks
 import java.util.function.Consumer
 
 class MainActivity : FragmentActivity() {
@@ -32,11 +35,22 @@ class MainActivity : FragmentActivity() {
     super.onCreate(savedInstanceState)
     val model = (application as UnposedApplication).model
     model.lock.attach(this)
+    handleAuthLink(intent)
     setContent {
       MaterialTheme(colorScheme = darkColorScheme(primary = Palette.accent, background = Palette.ink, surface = Palette.surface)) {
         CompositionLocalProvider(LocalApp provides model, LocalScreenRecording provides recording.value) { RootScreen() }
       }
     }
+  }
+
+  override fun onNewIntent(intent: Intent) {
+    super.onNewIntent(intent)
+    handleAuthLink(intent)
+  }
+
+  /** Apple ile Giriş dönüşü (unposed://auth-callback#access_token=…): oturumu Supabase'e verir. */
+  private fun handleAuthLink(intent: Intent?) {
+    if (intent?.data?.scheme == "unposed" && Backend.configured) Backend.client.handleDeeplinks(intent)
   }
 
   override fun onStart() {

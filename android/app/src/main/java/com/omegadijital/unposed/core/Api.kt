@@ -37,6 +37,9 @@ object Api {
       put("p_name", name); put("p_birth_year", birthYear); put("p_gender", gender.raw); put("p_invite_code", inviteCode)
     })
 
+  /** Konumsuz kayıtta ev şehri; yalnız ev şehri boşken bir kez (karar d27). */
+  suspend fun setHomeCity(cityId: Int): AppState = rpc("set_home_city", buildJsonObject { put("p_city_id", cityId) })
+
   suspend fun setLocation(lat: Double, lon: Double, area: String?): AppState =
     rpc("set_location", buildJsonObject { put("p_lat", lat); put("p_lon", lon); put("p_area", area) })
 

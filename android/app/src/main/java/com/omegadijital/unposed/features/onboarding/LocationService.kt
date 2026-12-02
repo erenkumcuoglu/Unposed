@@ -48,9 +48,12 @@ class LocationService(private val context: Context) {
   suspend fun currentCity(): Fix {
     if (!isAuthorized) throw Denied()
     val loc = withTimeoutOrNull(15_000) { fresh() } ?: last() ?: throw Unavailable()
-    val area = withContext(Dispatchers.IO) { adminArea(loc) }
+    // Koordinat cihazda iki ondalığa (~1 km) yuvarlanır; il adı çözümlemesine (Google) ve sunucuya yalnız bu gider.
+    // İl adı olmadan sunucunun "en yakın il merkezi" seçimi sınırda yanılıyor (ör. Tuzla, Gebze → Yalova), bu yüzden
+    // çözümleme şimdilik kalıyor. Kalıcı çözüm: sunucuda il sınırlarıyla eşleme (iOS/sunucu oturumuyla konuşuldu).
     val lat = (loc.latitude * 100).roundToLong() / 100.0
     val lon = (loc.longitude * 100).roundToLong() / 100.0
+    val area = withContext(Dispatchers.IO) { adminArea(lat, lon) }
     return Fix(lat, lon, area)
   }
 
@@ -105,9 +108,9 @@ class LocationService(private val context: Context) {
     }
   }
 
-  private fun adminArea(loc: Location): String? = runCatching {
+  private fun adminArea(lat: Double, lon: Double): String? = runCatching {
     if (!Geocoder.isPresent()) return null
     @Suppress("DEPRECATION")
-    Geocoder(context, Locale("tr", "TR")).getFromLocation(loc.latitude, loc.longitude, 1)?.firstOrNull()?.adminArea
+    Geocoder(context, Locale("tr", "TR")).getFromLocation(lat, lon, 1)?.firstOrNull()?.adminArea
   }.getOrNull()
 }

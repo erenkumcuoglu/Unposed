@@ -30,6 +30,7 @@ import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.text.withLink
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import com.omegadijital.unposed.BuildConfig
@@ -52,6 +53,12 @@ import kotlinx.coroutines.launch
 fun SignInScreen() {
   val app = LocalApp.current
   var busy by remember { mutableStateOf(false) }
+  val scope = rememberCoroutineScope()
+  val activity = androidx.compose.ui.platform.LocalContext.current as android.app.Activity
+  fun run(block: suspend () -> String?) {
+    busy = true
+    scope.launch { app.show(block()); busy = false }
+  }
   Column(Modifier.fillMaxSize().padding(horizontal = 24.dp).padding(top = 48.dp, bottom = 16.dp)) {
     com.omegadijital.unposed.design.Logo()
     Spacer(Modifier.weight(1f))
@@ -60,26 +67,40 @@ fun SignInScreen() {
       "Şifre yok, form yok. Hesabın yalnızca seni tanımak için.", style = Typo.body(15f), color = Palette.muted,
       modifier = Modifier.padding(bottom = 28.dp),
     )
-    // Android'de Google birincil (iOS'ta Apple birincil). Apple ile giriş Android'de web akışıyla gelir.
+    // Android'de Google birincil (iOS'ta Apple birincil). Apple ile giriş Android'de Supabase web akışıyla.
     PillButton("Google ile devam et", Modifier.fillMaxWidth(), PillKind.Paper, icon = Icons.Outlined.AccountCircle, enabled = !busy) {
-      app.show("Google ile giriş henüz bağlanmadı.")
+      run { com.omegadijital.unposed.core.SignIn.google(activity) }
     }
     PillButton("Apple ile devam et", Modifier.fillMaxWidth().padding(top = 12.dp), PillKind.Ghost, icon = Icons.Outlined.PhoneIphone, enabled = !busy) {
-      app.show("Apple ile giriş henüz bağlanmadı.")
+      run { com.omegadijital.unposed.core.SignIn.apple() }
     }
+    // Yayın derlemesinde görünmez.
     if (BuildConfig.DEBUG) DevSignInButton(busy) { busy = it }
-    Text(
-      buildAnnotatedString {
-        append("Devam ederek 18 yaşından büyük olduğunu beyan eder, ")
-        withStyle(SpanStyle(textDecoration = TextDecoration.Underline)) { append("Kullanım Şartları") }
-        append("'nı ve ")
-        withStyle(SpanStyle(textDecoration = TextDecoration.Underline)) { append("Topluluk Kuralları") }
-        append("'nı kabul edersin.")
-      },
-      style = Typo.body(12.5f).copy(lineHeight = Typo.body(12.5f).fontSize * 1.5f), color = Palette.muted,
-      modifier = Modifier.padding(top = 18.dp),
-    )
+    ConsentText(Modifier.padding(top = 18.dp))
   }
+}
+
+/** Sözleşme onayı: şartlar kabul edilir, gizlilik ve KVKK aydınlatma metni okunur (iOS ile aynı metin). */
+@Composable
+fun ConsentText(modifier: Modifier = Modifier) {
+  val link = androidx.compose.ui.text.TextLinkStyles(SpanStyle(color = Palette.paper, textDecoration = TextDecoration.Underline))
+  fun androidx.compose.ui.text.AnnotatedString.Builder.doc(title: String, url: String) =
+    withLink(androidx.compose.ui.text.LinkAnnotation.Url(url, link)) { append(title) }
+  Text(
+    buildAnnotatedString {
+      append("Devam ederek 18 yaşından büyük olduğunu beyan eder, ")
+      doc("Kullanım Şartları", com.omegadijital.unposed.core.Links.TERMS)
+      append("'nı ve ")
+      doc("Topluluk Kuralları", com.omegadijital.unposed.core.Links.COMMUNITY)
+      append("'nı kabul edersin. ")
+      doc("Gizlilik Politikası", com.omegadijital.unposed.core.Links.PRIVACY)
+      append(" ile ")
+      doc("KVKK Aydınlatma Metni", com.omegadijital.unposed.core.Links.KVKK)
+      append("'ni okuduğunu onaylarsın.")
+    },
+    style = Typo.body(12.5f).copy(lineHeight = Typo.body(12.5f).fontSize * 1.5f), color = Palette.muted,
+    modifier = modifier,
+  )
 }
 
 /**

@@ -68,6 +68,7 @@ data class CreditPack(val productId: String, val credits: Int, val examplePrice:
 data class RemoteConfig(val values: JsonObject = JsonObject(emptyMap())) {
   private fun prim(key: String) = (values[key] as? JsonPrimitive)
   fun int(key: String): Int? = prim(key)?.let { it.doubleOrNull ?: it.content.toDoubleOrNull() }?.toInt()
+  fun string(key: String): String? = (values[key] as? JsonPrimitive)?.takeIf { it.isString }?.content
   fun bool(key: String): Boolean = prim(key)?.let { it.booleanOrNull ?: (it.content == "true") } ?: false
   val photoLifetimeMs: Long get() = (int("photo_lifetime_hours") ?: 24) * 3_600_000L
   val devPurchases: Boolean get() = bool("dev_purchases")
@@ -152,15 +153,24 @@ data class Reach(val photo: Stats? = null, val likers: List<Liker> = emptyList()
     @SerialName("user_id") val userId: String,
     @SerialName("display_name") val displayName: String,
     val age: Int,
-    val photo: Photo? = null,
+    @SerialName("photo") private val rawPhoto: RawPhoto? = null,
   ) {
+    /** Beğenenin etkin karesi. Karesi yoksa sunucu alanları boş bir nesne döndürür; o durumda null. */
+    val photo: Photo?
+      get() = rawPhoto?.let { r ->
+        if (r.id == null || r.path == null || r.thumbPath == null || r.expiresAt == null) null
+        else Photo(r.id, r.path, r.thumbPath, r.expiresAt, r.likeCount ?: 0, r.cityName ?: "")
+      }
+
+    data class Photo(val id: String, val path: String, val thumbPath: String, val expiresAt: Long, val likeCount: Int, val cityName: String)
+
     @Serializable
-    data class Photo(
-      val id: String, val path: String,
-      @SerialName("thumb_path") val thumbPath: String,
-      @SerialName("expires_at") val expiresAt: Millis,
-      @SerialName("like_count") val likeCount: Int,
-      @SerialName("city_name") val cityName: String,
+    data class RawPhoto(
+      val id: String? = null, val path: String? = null,
+      @SerialName("thumb_path") val thumbPath: String? = null,
+      @SerialName("expires_at") val expiresAt: Millis? = null,
+      @SerialName("like_count") val likeCount: Int? = null,
+      @SerialName("city_name") val cityName: String? = null,
     )
   }
 }

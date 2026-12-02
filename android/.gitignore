@@ -6,3 +6,8 @@ local.properties
 .kotlin/
 captures/
 /screenshots/tmp/
+# Gizli: imza anahtarı ve yayın ayarları (örnekleri: *.example)
+keystore.properties
+release.properties
+*.jks
+*.keystore

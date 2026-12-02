@@ -203,7 +203,7 @@ fun InviteSheet(onDismiss: () -> Unit) {
   val app = LocalApp.current
   val context = LocalContext.current
   var copied by remember { mutableStateOf(false) }
-  val url = app.profile?.let { "https://unposed.omegadijital.com/d/${it.inviteCode}" }
+  val url = app.profile?.let { com.omegadijital.unposed.core.Links.invite(it.inviteCode) }
   val reward = app.config.cost("referral_reward")
   UnposedSheet(onDismiss) {
     Column(verticalArrangement = Arrangement.spacedBy(18.dp)) {
@@ -285,8 +285,9 @@ fun DeleteAccountSheet(onDismiss: () -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
       SheetTitle(
         "Hesabını silmek üzeresin.",
-        "Karen, eşleşmelerin, sohbetlerin ve ${app.state?.balance ?: 0} kredin kalıcı olarak silinir. Geri alınamaz.",
+        com.omegadijital.unposed.core.LegalCopy.deleteAccount(app.state?.balance ?: 0),
       )
+      Text(com.omegadijital.unposed.core.LegalCopy.DELETE_ACCOUNT_RETENTION, style = Typo.body(13f), color = Palette.muted)
       PillButton("Hesabımı kalıcı olarak sil", Modifier.fillMaxWidth().padding(top = 6.dp), PillKind.Danger, busy = busy) {
         busy = true
         scope.launch {

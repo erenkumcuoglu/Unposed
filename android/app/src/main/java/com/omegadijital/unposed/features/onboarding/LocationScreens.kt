@@ -43,6 +43,17 @@ import com.omegadijital.unposed.app.AppModel
 import com.omegadijital.unposed.app.LocalApp
 import com.omegadijital.unposed.app.Phase
 import com.omegadijital.unposed.core.AppError
+import com.omegadijital.unposed.core.Api
+import com.omegadijital.unposed.core.City
+import com.omegadijital.unposed.design.Divider
+import com.omegadijital.unposed.design.UnposedTextField
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.LaunchedEffect
 import com.omegadijital.unposed.design.Palette
 import com.omegadijital.unposed.design.PillButton
 import com.omegadijital.unposed.design.PillKind
@@ -66,7 +77,7 @@ fun LocationAskScreen() {
 
   val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
     app.location.asked = true
-    if (granted) locate() else app.phase = Phase.LocationWall
+    if (granted) locate() else app.phase = Phase.PickCity
   }
 
   Box(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
@@ -86,8 +97,8 @@ fun LocationAskScreen() {
       PillButton("Konumumu kullan", Modifier.fillMaxWidth().padding(top = 10.dp), PillKind.Accent, busy = busy) {
         if (app.location.isAuthorized) locate() else launcher.launch(Manifest.permission.ACCESS_COARSE_LOCATION)
       }
-      PillButton("İzin verme", Modifier.fillMaxWidth().padding(top = 10.dp), PillKind.Ghost, enabled = !busy) {
-        app.phase = Phase.LocationWall
+      PillButton(if (app.config.bool("manual_city_enabled")) "Şehrimi kendim seçeyim" else "İzin verme", Modifier.fillMaxWidth().padding(top = 10.dp), PillKind.Ghost, enabled = !busy) {
+        app.phase = Phase.PickCity
       }
     }
   }
@@ -99,55 +110,94 @@ suspend fun locateAndOpenCamera(app: AppModel) {
     app.updateCity(announce = true)
     if (app.phase == Phase.Main) app.cameraOpen = true
   } catch (_: LocationService.Denied) {
-    app.phase = Phase.LocationWall
+    app.phase = Phase.PickCity
   } catch (_: LocationService.Unavailable) {
-    app.show("Konumun alınamadı. Biraz sonra yeniden dene.")
+    app.phase = Phase.PickCity
+    app.show("Konumun alınamadı. Şehrini listeden seçebilirsin.")
   } catch (e: Throwable) {
-    app.show(AppError.from(e).description)
+    val err = AppError.from(e)
+    // Türkiye dışından (ör. mağaza incelemesi) ya da il bulunamazsa: elle seçim.
+    if (err.code == "outside_service_area") { app.phase = Phase.PickCity; app.show("Konumun Türkiye dışında görünüyor. Şehrini listeden seçebilirsin.") }
+    else app.show(err.description)
   }
 }
 
-/** İzin verilmezse geçilemeyen açıklama ekranı; elle şehir girişi yok (karar 2026-11-27). */
+/**
+ * Konumsuz kayıt (karar d27): izin vermeyen, konumu alınamayan ya da Türkiye dışında görünen kullanıcı ilini listeden
+ * seçer. Yalnız kayıtta, bir kez; ev şehri sonradan değişmez (akışta başka şehirlere yine bakılabilir).
+ */
 @Composable
-fun LocationWallScreen() {
+fun HomeCityScreen() {
   val app = LocalApp.current
   val context = LocalContext.current
   val scope = rememberCoroutineScope()
+  var cities by remember { mutableStateOf<List<City>>(emptyList()) }
+  var query by remember { mutableStateOf("") }
+  var pick by remember { mutableStateOf<City?>(null) }
+  var busy by remember { mutableStateOf(false) }
+  val tr = remember { java.util.Locale("tr", "TR") }
+  val collator = remember { java.text.Collator.getInstance(tr) }
+  LaunchedEffect(Unit) { runCatching { Api.cities() }.getOrNull()?.let { cities = it.sortedWith { a, b -> collator.compare(a.name, b.name) } } }
   val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
     app.location.asked = true
-    if (granted) scope.launch { locateAndOpenCamera(app) }
+    if (granted) scope.launch { busy = true; locateAndOpenCamera(app); busy = false }
   }
+  val q = query.trim().lowercase(tr)
+  val shown = if (q.isEmpty()) cities else cities.filter { it.name.lowercase(tr).contains(q) }
+  // Sunucu ayarı (app_config.manual_city_enabled) kapalıysa liste gösterilmez; yalnız konum yolu kalır.
+  val manual = app.config.bool("manual_city_enabled")
+
   Column(Modifier.fillMaxSize().padding(horizontal = 24.dp).padding(top = 48.dp, bottom = 16.dp)) {
-    Box(Modifier.fillMaxWidth().height(250.dp).padding(top = 20.dp).clearAndSetSemantics { }, contentAlignment = Alignment.Center) {
-      val hues = listOf(0.05f, 0.6f, 0.1f)
-      val rots = listOf(-8f, 3f, 9f)
-      val xs = listOf(-100, 0, 100)
-      val ys = listOf(30, 0, 44)
-      for (i in 0..2) {
-        Box(
-          Modifier.offset(x = xs[i].dp, y = ys[i].dp).rotate(rots[i]).size(108.dp, 144.dp).clip(RoundedCornerShape(12.dp))
-            .background(Brush.verticalGradient(listOf(Color.hsv(hues[i] * 360, 0.15f, 0.45f), Palette.raised)))
-        )
-      }
-      Box(
-        Modifier.offset(y = 30.dp).size(64.dp).clip(CircleShape).background(Palette.accent),
-        contentAlignment = Alignment.Center,
-      ) { Icon(Icons.Outlined.LocationOn, null, tint = Palette.accentInk, modifier = Modifier.size(28.dp)) }
-    }
-    Spacer(Modifier.weight(1f))
-    Text("Konum olmadan akış açılmıyor.", style = Typo.display(38f), color = Palette.paper, modifier = Modifier.padding(bottom = 12.dp))
+    Text(if (manual) "Şehrini seç." else "Şehrini konumundan alalım.", style = Typo.display(38f), color = Palette.paper, modifier = Modifier.padding(bottom = 10.dp))
     Text(
-      "Unposed sana şehrindeki kareleri gösterir; şehrini bilmeden akışı açamayız. Yalnızca şehrin görünür, tam konumun saklanmaz.",
-      style = Typo.body(15f), color = Palette.muted, modifier = Modifier.padding(bottom = 28.dp),
+      if (manual) "Akışın bu şehrin kareleriyle açılır. Bu seçim bir kez yapılır ve sonradan değişmez; akışta istediğin zaman başka şehirlere göz atabilirsin."
+      else "Unposed sana şehrindeki kareleri gösterir. Yalnızca şehrin görünür, tam konumun saklanmaz.",
+      style = Typo.body(15f), color = Palette.muted, modifier = Modifier.padding(bottom = 16.dp),
     )
-    PillButton("Ayarlar'dan konuma izin ver", Modifier.fillMaxWidth(), PillKind.Accent) {
+    if (manual) UnposedTextField(query, { query = it }, "Şehir ara")
+    else Spacer(Modifier.weight(1f))
+    if (manual) LazyColumn(Modifier.weight(1f).fillMaxWidth().padding(top = 8.dp)) {
+      items(shown, key = { it.id }) { c ->
+        Column {
+          Text(
+            c.name, style = Typo.body(16f), color = Palette.paper,
+            modifier = Modifier.fillMaxWidth().heightIn(min = 50.dp).clickable(enabled = !busy) { pick = c }.padding(vertical = 14.dp),
+          )
+          Divider()
+        }
+      }
+    }
+    PillButton("Konumumu kullan", Modifier.fillMaxWidth().padding(top = 12.dp), if (manual) PillKind.Ghost else PillKind.Accent, icon = Icons.Outlined.LocationOn, busy = busy) {
       val activity = context as? android.app.Activity
       val canAsk = activity?.shouldShowRequestPermissionRationale(Manifest.permission.ACCESS_COARSE_LOCATION) == true || !app.location.asked
-      if (canAsk) {
-        launcher.launch(Manifest.permission.ACCESS_COARSE_LOCATION)
-      } else {
-        context.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", context.packageName, null)))
+      when {
+        app.location.isAuthorized -> scope.launch { busy = true; locateAndOpenCamera(app); busy = false }
+        canAsk -> launcher.launch(Manifest.permission.ACCESS_COARSE_LOCATION)
+        // İzin kalıcı reddedildiyse sistem penceresi çıkmaz: uygulama ayarları açılır.
+        else -> context.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", context.packageName, null)))
       }
     }
+  }
+
+  pick?.let { c ->
+    AlertDialog(
+      onDismissRequest = { pick = null },
+      containerColor = Palette.surface,
+      title = { Text("Ev şehrin ${c.name} olsun mu?", style = Typo.display(22f), color = Palette.paper) },
+      text = { Text("Ev şehrin sonradan değiştirilemez.", style = Typo.body(15f), color = Palette.muted) },
+      confirmButton = {
+        TextButton({
+          pick = null; busy = true
+          scope.launch {
+            try {
+              app.apply(Api.setHomeCity(c.id))
+              if (app.phase == Phase.Main) { app.cameraOpen = true; app.show("Şehrin ${c.name} olarak ayarlandı.") }
+            } catch (e: Throwable) { app.show(AppError.from(e).description) }
+            busy = false
+          }
+        }) { Text("${c.name} olsun", color = Palette.accent, style = Typo.body(15f, androidx.compose.ui.text.font.FontWeight.SemiBold)) }
+      },
+      dismissButton = { TextButton({ pick = null }) { Text("Vazgeç", color = Palette.paper, style = Typo.body(15f)) } },
+    )
   }
 }

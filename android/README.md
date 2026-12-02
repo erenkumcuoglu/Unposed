@@ -28,14 +28,27 @@ SDK `~/Library/Android/sdk` altında: platform-tools, platforms;android-35, buil
 
 Emülatör Mac'e `10.0.2.2` adresinden ulaşır; hata ayıklama derlemesi `http://10.0.2.2:54321`'e bağlanır. Gerçek telefonda denemek için `app/build.gradle.kts` içindeki `SUPABASE_URL`'yi Mac'in yerel ağ adresiyle değiştir.
 
+## Yayın derlemesi (Google Play)
+Paket kimliği `com.omegadijital.unposed` (kalıcı). Hedef API 36 (Android 16; Play'in 31 Ağustos 2026'dan beri şartı), sürüm 1.0.0 (versionCode 1). Yerel kütüphanelerin hepsi 16 KB hizalı.
+
+1. `release.properties.example` dosyasını `release.properties` adıyla kopyala ve doldur: bulut Supabase adresi ve anahtarı, Google web istemci kimliği, RevenueCat Google Play anahtarı. Dosya git'e girmez. Aynı değerler `-Punposed.<ad>=…` ile de verilebilir.
+2. `keystore.properties.example` dosyasını `keystore.properties` adıyla kopyala ve yükleme anahtarının yolunu ve parolalarını yaz. Dosya yoksa paket imzasız çıkar.
+3. Derle:
+   ```bash
+   cd android && JAVA_HOME=/opt/homebrew/opt/openjdk@17 ./gradlew bundleRelease
+   ```
+   Çıktı: `app/build/outputs/bundle/release/app-release.aab`.
+
+Boş kalan her değer uygulamada anlaşılır bir mesaj verir: sunucu adresi yoksa "Sunucu ayarı eksik", Google kimliği yoksa "Google ile giriş henüz yapılandırılmadı", RevenueCat anahtarı yoksa "Kredi satışı mağaza bağlantısından sonra açılacak". Geliştirici girişi ve deneme satın alması yayın derlemesinde yoktur.
+
+Giriş: Google, Credential Manager ile alınan kimlik belirteciyle Supabase'e girer. Apple, Supabase'in web akışıyla girer; dönüş adresi `unposed://auth-callback` (Supabase → Auth → URL Configuration → Redirect URLs listesinde olmalı). Kredi: RevenueCat (Play Billing 8.0.0); krediyi sunucu yazar (RevenueCat webhook), uygulama satın almadan sonra bakiyeyi tazeler. Hukuk bağlantıları ve destek adresi tek yerde: `core/Links.kt`.
+
 ## Geçici olanlar
 - **Geliştirici girişi** (`SignInScreen.kt`, `BuildConfig.DEBUG`): yerel Supabase'te anonim oturum. Google girişi bağlanınca silinir.
 - **Emülatör örnek karesi** (`FramePipeline.kt` → `SampleFrame`): yalnızca hata ayıklama derlemesinde ve cihazda kamera yoksa. Emülatörün sanal kamerası varsa gerçek CameraX çekimi kullanılır.
 - **Şifresiz HTTP** yalnızca hata ayıklama derlemesinde ve yalnızca 10.0.2.2 / 127.0.0.1 için (`src/debug/res/xml/network_security_config.xml`).
-- **Paket kimliği** `com.omegadijital.unposed` geçici (iOS ile aynı).
-- **Yayın derlemesi** Supabase adresi boş; uygulama "Sunucu ayarı eksik" der. Bulut proje açılınca `release` bloğu doldurulur.
+- **Yayın ayarları** `release.properties` ve `keystore.properties` doldurulana kadar yayın derlemesi sunucusuz ve imzasız çıkar (yukarıdaki bölüm).
 - **Deneme satın alması** (`dev_purchase`): iOS ile aynı; Google Play Billing + RevenueCat (#18) bağlanana kadar.
-- **Simge** geçici ("u." vektörü).
 - **Tanıtım fotoğrafları** Unsplash lisanslı örnek görseller (`licenses/IMAGE_CREDITS.md`), iOS ile aynı.
 
 ## Yapı

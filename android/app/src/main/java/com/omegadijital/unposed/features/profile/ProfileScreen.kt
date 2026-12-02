@@ -151,20 +151,35 @@ fun ProfileScreen() {
         ListRow("Kredi al", "${app.state?.balance ?: 0} kredi") { app.paywall = PaywallContext.General }
       }
       Group {
-        ListRow("Bildirimler", if (notificationsOn) "Açık" else if (notificationsAsked) "Kapalı" else "Aç") {
-          if (!notificationsOn && Build.VERSION.SDK_INT >= 33 && !notificationsAsked) notifLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
-          else context.startActivity(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName))
+        if (com.omegadijital.unposed.core.Links.PUSH_NOTIFICATIONS) {
+          ListRow("Bildirimler", if (notificationsOn) "Açık" else if (notificationsAsked) "Kapalı" else "Aç") {
+            if (!notificationsOn && Build.VERSION.SDK_INT >= 33 && !notificationsAsked) notifLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+            else context.startActivity(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName))
+          }
+          RowDivider()
         }
-        RowDivider()
         if (app.lock.available) {
           ListRow("Uygulama kilidi", if (app.lock.enabled) "Açık" else "Kapalı") { scope.launch { app.lock.setEnabled(!app.lock.enabled) } }
           RowDivider()
         }
         ListRow("Engellenenler", chevron = true) { blocked = true }
         RowDivider()
-        ListRow("Topluluk kuralları", chevron = true) { open("https://unposed.omegadijital.com/topluluk-kurallari/") }
+        ListRow("Topluluk kuralları", chevron = true) { open(com.omegadijital.unposed.core.Links.COMMUNITY) }
         RowDivider()
-        ListRow("Gizlilik ve şartlar", chevron = true) { open("https://unposed.omegadijital.com/gizlilik/") }
+        ListRow("Kullanım şartları", chevron = true) { open(com.omegadijital.unposed.core.Links.TERMS) }
+        RowDivider()
+        ListRow("Gizlilik politikası", chevron = true) { open(com.omegadijital.unposed.core.Links.PRIVACY) }
+        RowDivider()
+        ListRow("KVKK aydınlatma metni", chevron = true) { open(com.omegadijital.unposed.core.Links.KVKK) }
+        // Destek satırı yalnızca adres doluyken (iOS ile aynı).
+        if (com.omegadijital.unposed.core.Links.SUPPORT_EMAIL.isNotEmpty()) {
+          RowDivider()
+          ListRow("Destek", com.omegadijital.unposed.core.Links.SUPPORT_EMAIL, chevron = true) {
+            val mail = com.omegadijital.unposed.core.Links.SUPPORT_EMAIL
+            runCatching { context.startActivity(Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:$mail")).putExtra(Intent.EXTRA_SUBJECT, "Unposed destek")) }
+              .onFailure { app.show(mail) }
+          }
+        }
       }
       Group {
         ListRow("Çıkış yap") { confirmSignOut = true }

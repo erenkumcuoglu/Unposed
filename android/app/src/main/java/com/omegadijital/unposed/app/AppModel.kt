@@ -24,7 +24,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 import java.util.UUID
 
-enum class Phase { Loading, Misconfigured, Splash, SignIn, Setup, AppLockOffer, Location, LocationWall, Main }
+enum class Phase { Loading, Misconfigured, Splash, SignIn, Setup, AppLockOffer, Location, PickCity, Main }
 
 /** Ödeme duvarının açıldığı bağlam: fayda başına bir sayfa, ilgili sayfada açılır (#19). */
 enum class PaywallContext {
@@ -107,17 +107,20 @@ class AppModel(context: Context) {
   fun apply(s: AppState) {
     state = s
     MediaStore.ownerPrefix = s.profile?.let { it.id.lowercase() + "/" }
+    s.profile?.let { p -> scope.launch { com.omegadijital.unposed.core.Store.identify(p.id.lowercase()) } }
     revision += 1
     val p = s.profile ?: run { phase = Phase.Setup; return }
     if (!lock.asked && lock.available) { phase = Phase.AppLockOffer; return }
     if (p.homeCity == null) {
-      if (phase != Phase.LocationWall) phase = if (location.isDenied) Phase.LocationWall else Phase.Location
+      // Konum izni yoksa ya da konumdan il bulunamazsa il kayıtta bir kez elle seçilir (karar d27).
+      if (phase != Phase.PickCity) phase = if (location.isDenied) Phase.PickCity else Phase.Location
       return
     }
     if (phase != Phase.Main) phase = Phase.Main
   }
 
   suspend fun signOut() {
+    com.omegadijital.unposed.core.Store.reset()
     runCatching { Backend.client.auth.signOut() }
     state = null
     phase = Phase.SignIn

@@ -9,6 +9,7 @@ class UnposedApplication : Application() {
 
   override fun onCreate() {
     super.onCreate()
+    com.omegadijital.unposed.core.Store.start(this)
     model = AppModel(this)
     model.start()
   }

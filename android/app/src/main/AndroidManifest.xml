@@ -7,7 +7,7 @@
   <uses-permission android:name="android.permission.CAMERA" />
   <!-- Yaklaşık konum: yalnızca şehir bulunur, tam konum saklanmaz. -->
   <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
-  <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+  <!-- POST_NOTIFICATIONS: uzak bildirim gelince eklenecek (Links.PUSH_NOTIFICATIONS). -->
   <!-- Ekran kaydında başkalarının kareleri bulanıklaşır (Android 15+). -->
   <uses-permission android:name="android.permission.DETECT_SCREEN_RECORDING" />
 
@@ -29,10 +29,18 @@
       android:exported="true"
       android:screenOrientation="portrait"
       android:windowSoftInputMode="adjustResize"
+      android:launchMode="singleTask"
       android:theme="@style/Theme.Unposed.Starting">
       <intent-filter>
         <action android:name="android.intent.action.MAIN" />
         <category android:name="android.intent.category.LAUNCHER" />
+      </intent-filter>
+      <!-- Apple ile Giriş dönüşü (Supabase OAuth): unposed://auth-callback -->
+      <intent-filter>
+        <action android:name="android.intent.action.VIEW" />
+        <category android:name="android.intent.category.DEFAULT" />
+        <category android:name="android.intent.category.BROWSABLE" />
+        <data android:scheme="${authScheme}" android:host="auth-callback" />
       </intent-filter>
     </activity>
   </application>
