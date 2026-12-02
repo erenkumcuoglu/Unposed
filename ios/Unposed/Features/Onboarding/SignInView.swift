@@ -43,7 +43,7 @@ struct SignInView: View {
     busy = true
     Task {
       defer { busy = false }
-      do { try await action() } catch {
+      do { try await action(); Telemetry.step(.signIn) } catch {
         if let e = error as? SocialAuthError { model.show(e.errorDescription) } else { model.show(AppError.from(error).errorDescription) }
       }
     }
@@ -61,7 +61,7 @@ private struct DevSignInButton: View {
       busy = true
       Task {
         defer { busy = false }
-        do { try await Backend.client.auth.signInAnonymously() } catch { model.show(AppError.from(error).errorDescription) }
+        do { try await Backend.client.auth.signInAnonymously(); Telemetry.step(.signIn) } catch { model.show(AppError.from(error).errorDescription) }
       }
     } label: {
       VStack(spacing: 2) {

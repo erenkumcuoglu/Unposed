@@ -2,7 +2,10 @@ import SwiftUI
 
 @main
 struct UnposedApp: App {
+  @UIApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
   @State private var model = AppModel()
+
+  init() { Telemetry.configure() }
 
   var body: some Scene {
     WindowGroup {

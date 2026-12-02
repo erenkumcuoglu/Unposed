@@ -1,6 +1,15 @@
 {
-  "originHash" : "bf2660af3ee13caf35122b1560f595fb84190e369815976b4719f3dbad96dd6d",
+  "originHash" : "9f7c80c50a4a4c60135707ab1efc792153c9f25ccbabea2eba14cca4215ca2f7",
   "pins" : [
+    {
+      "identity" : "omega-appstudio-swift",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/erenkumcuoglu/Omega-AppStudio-Swift.git",
+      "state" : {
+        "branch" : "main",
+        "revision" : "5f7fb761a303ca7e981f31203d0f6dc784dfa9aa"
+      }
+    },
     {
       "identity" : "purchases-ios-spm",
       "kind" : "remoteSourceControl",

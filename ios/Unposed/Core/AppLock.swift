@@ -188,6 +188,7 @@ struct AppLockOfferView: View {
 
   private func finish() {
     model.lock.asked = true
+    Telemetry.step(.appLock)
     if let s = model.state { model.apply(s) }
   }
 }

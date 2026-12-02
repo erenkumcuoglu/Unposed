@@ -86,6 +86,7 @@ struct CityPickView: View {
     busy = true; defer { busy = false }
     do {
       let s = try await API.setHomeCity(c.id)
+      Telemetry.step(.city)
       model.apply(s)
       model.show("Şehrin \(c.name) olarak ayarlandı.")
       if model.phase == .main { model.cameraOpen = true }

@@ -56,6 +56,14 @@ struct MainView: View {
         chat = ChatTarget(id: u)
       }
     }
+    .onAppear {
+      // Bildirime dokununca: mesaj ve eşleşme sohbeti, beğeni Erişim'i açar.
+      Push.shared.onOpen = { kind, ref in
+        if kind == "like" { app.requestedTab = .reach } else if let ref { app.openChat(with: ref) }
+      }
+      Push.shared.deliverPending()
+    }
+    .onDisappear { Push.shared.onOpen = nil }
     .task(id: app.revision) { await refreshBadges() }
     .task(id: app.chatRevision) { await refreshState() }
     .task { await listenConversations() }

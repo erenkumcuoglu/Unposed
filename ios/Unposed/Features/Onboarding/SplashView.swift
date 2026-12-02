@@ -13,7 +13,7 @@ struct SplashView: View {
 
   var body: some View {
     VStack(alignment: .leading, spacing: 0) {
-      HStack { Spacer(); Button("Geç") { model.phase = .signIn }.font(Typo.body(15, weight: .medium)).foregroundStyle(Palette.muted).padding(12) }
+      HStack { Spacer(); Button("Geç") { Telemetry.step(.intro); model.phase = .signIn }.font(Typo.body(15, weight: .medium)).foregroundStyle(Palette.muted).padding(12) }
       Collage(page: page).frame(maxHeight: .infinity)
       VStack(alignment: .leading, spacing: 0) {
         Text(pages[page].title).font(Typo.display(44)).displayTracking(44).lineSpacing(-4)
@@ -27,7 +27,7 @@ struct SplashView: View {
         }
         .padding(.bottom, 18)
         Button(pages[page].cta) {
-          if page < 2 { withAnimation(Motion.ease) { page += 1 } } else { model.phase = .signIn }
+          if page < 2 { withAnimation(Motion.ease) { page += 1 } } else { Telemetry.step(.intro); model.phase = .signIn }
         }
         .buttonStyle(.pill(.accent))
       }

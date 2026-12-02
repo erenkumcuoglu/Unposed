@@ -13,6 +13,8 @@ enum AppInfo {
   static var supportEmail: String? { value("UnposedSupportEmail") }
   static var googleClientID: String? { value("UnposedGoogleClientID") }
   static var revenueCatKey: String? { value("UnposedRevenueCatKey") }
+  static var analyticsURL: URL? { value("UnposedAnalyticsURL").flatMap(URL.init(string:)) }
+  static var analyticsKey: String? { value("UnposedAnalyticsKey") }
 
   static func web(_ path: String) -> URL { webRoot.appending(path: path) }
 
@@ -23,6 +25,6 @@ enum AppInfo {
   static var community: URL { web("topluluk-kurallari/") }
   static func invite(_ code: String) -> URL { web("d/\(code)") }
 
-  /// Push bildirimi altyapısı (sağlayıcı henüz seçilmedi). Bağlanınca true.
-  static let pushEnabled = false
+  /// Bildirimler: doğrudan APNs (k18, 2026-12-02).
+  static let pushEnabled = true
 }

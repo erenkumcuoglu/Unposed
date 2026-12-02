@@ -9,6 +9,7 @@
 /* Begin PBXBuildFile section */
 		A10000000000000000000101 /* Supabase in Frameworks */ = {isa = PBXBuildFile; productRef = A10000000000000000000301 /* Supabase */; };
 		A10000000000000000000102 /* RevenueCat in Frameworks */ = {isa = PBXBuildFile; productRef = A10000000000000000000302 /* RevenueCat */; };
+		A10000000000000000000103 /* OmegaAnalytics in Frameworks */ = {isa = PBXBuildFile; productRef = A10000000000000000000303 /* OmegaAnalytics */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -30,6 +31,7 @@
 			files = (
 				A10000000000000000000101 /* Supabase in Frameworks */,
 				A10000000000000000000102 /* RevenueCat in Frameworks */,
+				A10000000000000000000103 /* OmegaAnalytics in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -86,6 +88,7 @@
 			packageProductDependencies = (
 				A10000000000000000000301 /* Supabase */,
 				A10000000000000000000302 /* RevenueCat */,
+				A10000000000000000000303 /* OmegaAnalytics */,
 			);
 			productName = Unposed;
 			productReference = A10000000000000000000001 /* Unposed.app */;
@@ -118,6 +121,7 @@
 			packageReferences = (
 				A10000000000000000000201 /* XCRemoteSwiftPackageReference "supabase-swift" */,
 				A10000000000000000000202 /* XCRemoteSwiftPackageReference "purchases-ios-spm" */,
+				A10000000000000000000203 /* XCRemoteSwiftPackageReference "Omega-AppStudio-Swift" */,
 			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = A10000000000000000000042 /* Products */;
@@ -216,6 +220,14 @@
 				minimumVersion = 5.0.0;
 			};
 		};
+		A10000000000000000000203 /* XCRemoteSwiftPackageReference "Omega-AppStudio-Swift" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/erenkumcuoglu/Omega-AppStudio-Swift.git";
+			requirement = {
+				branch = main;
+				kind = branch;
+			};
+		};
 /* End XCRemoteSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
@@ -228,6 +240,11 @@
 			isa = XCSwiftPackageProductDependency;
 			package = A10000000000000000000202 /* XCRemoteSwiftPackageReference "purchases-ios-spm" */;
 			productName = RevenueCat;
+		};
+		A10000000000000000000303 /* OmegaAnalytics */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = A10000000000000000000203 /* XCRemoteSwiftPackageReference "Omega-AppStudio-Swift" */;
+			productName = OmegaAnalytics;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};

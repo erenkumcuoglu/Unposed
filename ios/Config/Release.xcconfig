@@ -2,10 +2,11 @@
 
 // Yayın: bulut Supabase projesi (unposed, eu-west-1 İrlanda); değerler Eren'in onayıyla yazılır. Boşken uygulama yapılandırma hatası gösterir.
 // Geliştirici girişi bu derlemede YOKTUR (#if DEBUG); bulut projede anonim giriş de kapalı tutulmalıdır.
-SUPABASE_URL =
-SUPABASE_ANON_KEY =
+SUPABASE_URL = https:/$()/fudpuejulawmggpfuttw.supabase.co
+// Herkese açık (anon) anahtar: uygulamaya gömülür, gizli değildir. Servis anahtarı hiçbir istemci dosyasına girmez.
+SUPABASE_ANON_KEY = eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZ1ZHB1ZWp1bGF3bWdncGZ1dHR3Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU4NzI0NTksImV4cCI6MjExMTQ0ODQ1OX0.5JVOE1TGH38i5faZDiTZJAxLIZROfGtdjl9IPW2ZWcc
 
-// Apple ile Giriş yeteneği. Kişisel (ücretsiz) geliştirici ekibi bu yeteneği desteklemediği için yalnızca yayın derlemesinde;
+// Apple ile Giriş ve bildirim (aps-environment) yetenekleri. Kişisel (ücretsiz) geliştirici ekibi bu yeteneği desteklemediği için yalnızca yayın derlemesinde;
 // hata ayıklamada denemek için Config/Local.xcconfig'e aynı satır eklenebilir.
 CODE_SIGN_ENTITLEMENTS = Config/Unposed.entitlements
 

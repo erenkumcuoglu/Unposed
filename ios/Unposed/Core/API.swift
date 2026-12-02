@@ -9,10 +9,11 @@ enum API {
     try await call { try await db.rpc("my_state").execute().value }
   }
 
-  static func completeOnboarding(name: String, birthYear: Int, gender: Gender, inviteCode: String?) async throws -> AppState {
-    struct P: Encodable { let p_name: String; let p_birth_year: Int; let p_gender: String; let p_invite_code: String? }
+  /// Doğum tarihi "yyyy-MM-dd" (d28); tam yaşı sunucu hesaplar.
+  static func completeOnboarding(name: String, birthDate: String, gender: Gender, inviteCode: String?) async throws -> AppState {
+    struct P: Encodable { let p_name: String; let p_birth_date: String; let p_gender: String; let p_invite_code: String? }
     return try await call {
-      try await db.rpc("complete_onboarding", params: P(p_name: name, p_birth_year: birthYear, p_gender: gender.rawValue,
+      try await db.rpc("complete_onboarding", params: P(p_name: name, p_birth_date: birthDate, p_gender: gender.rawValue,
                                                         p_invite_code: inviteCode)).execute().value
     }
   }
@@ -110,6 +111,26 @@ enum API {
   static func setHomeCity(_ id: Int) async throws -> AppState {
     struct P: Encodable { let p_city_id: Int }
     return try await call { try await db.rpc("set_home_city", params: P(p_city_id: id)).execute().value }
+  }
+
+  // MARK: Bildirimler
+  static func registerPush(token: String, env: String) async throws {
+    struct P: Encodable { let p_token: String; let p_platform = "ios"; let p_env: String }
+    try await call { try await db.rpc("register_push", params: P(p_token: token, p_env: env)).execute() }
+  }
+  static func unregisterPush(token: String) async throws {
+    struct P: Encodable { let p_token: String }
+    try await call { try await db.rpc("unregister_push", params: P(p_token: token)).execute() }
+  }
+  struct PushPrefs: Codable, Equatable { var messages: Bool; var likes: Bool; var matches: Bool }
+  static func pushPrefs() async throws -> PushPrefs {
+    try await call { try await db.rpc("my_push_prefs").execute().value }
+  }
+  static func setPushPrefs(_ p: PushPrefs) async throws -> PushPrefs {
+    struct P: Encodable { let p_messages: Bool; let p_likes: Bool; let p_matches: Bool }
+    return try await call {
+      try await db.rpc("set_push_prefs", params: P(p_messages: p.messages, p_likes: p.likes, p_matches: p.matches)).execute().value
+    }
   }
 
   static func cities() async throws -> [City] {

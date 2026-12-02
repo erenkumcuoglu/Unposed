@@ -156,6 +156,62 @@ struct CityList: View {
   }
 }
 
+// MARK: - Bildirimler (k18)
+
+/// Sistem izni ve üç olayın tercihi (yeni mesaj, beğeni, eşleşme). Tercih sunucuda (set_push_prefs).
+struct NotificationsSheet: View {
+  @Environment(AppModel.self) private var app
+  @Environment(\.openURL) private var openURL
+  @State private var push = Push.shared
+  @State private var prefs: API.PushPrefs?
+
+  private var allowed: Bool { [.authorized, .provisional, .ephemeral].contains(push.status) }
+
+  var body: some View {
+    VStack(alignment: .leading, spacing: 14) {
+      SheetTitle(title: "Bildirimler", message: allowed
+        ? "Bildirimde kimin yazdığı ya da ne yazdığı görünmez; uygulamayı açınca görürsün."
+        : "Yeni mesaj, beğeni ve eşleşmeden haberin olsun. Bildirimde isim ve içerik görünmez.")
+      if allowed {
+        VStack(spacing: 0) {
+          toggle("Yeni mesaj", \.messages)
+          Rectangle().fill(Palette.line).frame(height: 1).padding(.leading, 16)
+          toggle("Beğeni", \.likes)
+          Rectangle().fill(Palette.line).frame(height: 1).padding(.leading, 16)
+          toggle("Eşleşme", \.matches)
+        }
+        .background(Palette.surface, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+      } else if push.status == .denied {
+        Button("Ayarlar'dan bildirimleri aç") { openURL(URL(string: UIApplication.openNotificationSettingsURLString)!) }
+          .buttonStyle(.pill(.accent))
+      } else {
+        Button("Bildirimleri aç") { Task { await push.request() } }.buttonStyle(.pill(.accent))
+      }
+    }
+    .sheetChrome([.height(340)])
+    .task { await push.refreshStatus(); prefs = try? await API.pushPrefs() }
+  }
+
+  private func toggle(_ title: String, _ key: WritableKeyPath<API.PushPrefs, Bool>) -> some View {
+    Button {
+      guard var p = prefs else { return }
+      p[keyPath: key].toggle()
+      prefs = p
+      Task {
+        do { prefs = try await API.setPushPrefs(p) } catch { app.show(AppError.from(error).errorDescription) }
+      }
+    } label: {
+      HStack {
+        Text(title).font(Typo.body(16)).foregroundStyle(Palette.paper)
+        Spacer()
+        Text(prefs.map { $0[keyPath: key] ? "Açık" : "Kapalı" } ?? "").font(Typo.body(15)).foregroundStyle(Palette.muted)
+      }
+      .padding(.horizontal, 16).frame(minHeight: 48).contentShape(Rectangle())
+    }
+    .buttonStyle(.plain).disabled(prefs == nil)
+  }
+}
+
 // MARK: - Davet (#22)
 
 struct InviteSheet: View {
@@ -182,6 +238,7 @@ struct InviteSheet: View {
           Text("Bağlantıyı paylaş")
         }
         .buttonStyle(.pill(.accent))
+        .simultaneousGesture(TapGesture().onEnded { Telemetry.inviteShared() })
       }
     }
     .sheetChrome([.height(300)])

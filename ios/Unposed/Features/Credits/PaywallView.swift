@@ -92,7 +92,10 @@ struct PaywallView: View {
         .padding(.horizontal, 24).padding(.top, 10).padding(.bottom, 8)
     }
     .background(Palette.ink.ignoresSafeArea())
-    .onAppear { page = PaywallContext.slides.firstIndex(of: context) ?? 0; autoplay = context == .general }
+    .onAppear {
+      page = PaywallContext.slides.firstIndex(of: context) ?? 0; autoplay = context == .general
+      Telemetry.paywallViewed(context.rawValue)
+    }
     .task { await Store.shared.load(cfg.packs.map(\.productId)) }
     .task(id: autoplay) {
       while autoplay {
@@ -156,11 +159,13 @@ struct PaywallView: View {
   private func buy() async {
     guard let pack else { return }
     busy = true; defer { busy = false }
+    Telemetry.purchaseStarted(pack.productId, placement: context.rawValue)
     #if DEBUG
     // Yerel deneme: mağaza bağlanmadan, ödeme alınmadan (sunucuda dev_purchases yalnızca yerelde açık). Yayın derlemesinde yok.
     if cfg.devPurchases && Store.shared.products[pack.id] == nil {
       do {
         let r = try await API.devPurchase(pack.productId)
+        Telemetry.purchaseCompleted(pack.productId, price: 0, currency: "TRY")
         app.apply(r.state)
         withAnimation(Motion.ease) { app.paywall = nil; app.celebration = r.credits }
       } catch { app.show(AppError.from(error).errorDescription) }
@@ -174,6 +179,9 @@ struct PaywallView: View {
     let before = app.state?.balance ?? 0
     do {
       guard try await Store.shared.buy(pack.id) else { return } // vazgeçti
+      if let p = Store.shared.products[pack.id] {
+        Telemetry.purchaseCompleted(pack.productId, price: NSDecimalNumber(decimal: p.price).doubleValue, currency: p.currencyCode ?? "")
+      }
       // Kredi sunucuda, RevenueCat'in web kancasıyla yazılır; birkaç saniye içinde bakiyeye yansır.
       for _ in 0..<12 {
         if let s = try? await API.myState(), s.balance > before {

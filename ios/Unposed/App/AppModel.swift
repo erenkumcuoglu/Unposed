@@ -19,6 +19,7 @@ enum Phase: Equatable {
 @Observable
 final class AppModel {
   var phase: Phase = .loading
+  @ObservationIgnored private var identified: UUID?
   var state: AppState?
   var toast: Toast?
   var cameraOpen = false
@@ -90,7 +91,10 @@ final class AppModel {
   func apply(_ s: AppState) {
     state = s
     MediaStore.shared.ownerPrefix = s.profile.map { $0.id.uuidString.lowercased() + "/" }
-    if let id = s.profile?.id { Store.shared.identify(id) }
+    if let id = s.profile?.id, identified != id {
+      Store.shared.identify(id); identified = id; Telemetry.identify(id)
+      Task { await Push.shared.signedInChanged(true) }
+    }
     revision += 1
     guard let p = s.profile else { phase = .setup; return }
     if !lock.asked && lock.available {
@@ -105,7 +109,10 @@ final class AppModel {
   }
 
   func signOut() async {
+    await Push.shared.signOut()
     Store.shared.reset()
+    identified = nil
+    Telemetry.reset()
     try? await Backend.client.auth.signOut()
   }
 
@@ -139,6 +146,7 @@ final class AppModel {
     let fix = try await location.currentCity()
     let s = try await API.setLocation(lat: fix.latitude, lon: fix.longitude, area: fix.area)
     let before = profile?.homeCity
+    if before == nil, s.profile?.homeCity != nil { Telemetry.step(.city) }
     apply(s)
     if announce || (before != nil && before != s.profile?.homeCity), let c = s.profile?.homeCity {
       show("Şehrin \(c.name) olarak ayarlandı.")

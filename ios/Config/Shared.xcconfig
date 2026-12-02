@@ -27,6 +27,10 @@ SUPPORT_EMAIL =
 GOOGLE_IOS_CLIENT_ID =
 // RevenueCat → Project → API keys → Apple App Store "public app-specific" anahtar (appl_…).
 REVENUECAT_API_KEY =
+// Kullanım analitiği (OmegaAnalytics → CMS ingest): CMS projesinin Project URL ve Publishable (anon) anahtarı. Boşken kapalı.
+// Adreste // xcconfig yorumu sayılır: https:/$()/<proje>.supabase.co biçiminde yazılır.
+ANALYTICS_URL =
+ANALYTICS_KEY =
 
 INFOPLIST_FILE = Config/Info.plist
 GENERATE_INFOPLIST_FILE = YES

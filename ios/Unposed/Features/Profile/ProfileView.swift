@@ -15,6 +15,7 @@ struct ProfileView: View {
   @State private var confirmPhotoDelete = false
   @State private var busy = false
   @State private var notifications: UNAuthorizationStatus?
+  @State private var notificationSheet = false
 
   var body: some View {
     let p = app.profile
@@ -57,7 +58,7 @@ struct ProfileView: View {
         list {
           // Push sağlayıcısı bağlanana kadar gizli (yayın oturumu, Android ile aynı; 2026-12-02).
           if AppInfo.pushEnabled {
-            Button { Task { await notificationsTapped() } } label: { row("Bildirimler", detail: notificationLabel) }
+            Button { notificationSheet = true } label: { row("Bildirimler", detail: notificationLabel) }
             divider
           }
           if app.lock.available {
@@ -107,6 +108,7 @@ struct ProfileView: View {
       }
     } message: { Text(PhotoDeleteCopy.message) }
     .sheet(isPresented: $blocked) { BlockedSheet() }
+    .sheet(isPresented: $notificationSheet, onDismiss: { Task { notifications = await UNUserNotificationCenter.current().notificationSettings().authorizationStatus } }) { NotificationsSheet() }
     .sheet(isPresented: $deleting) { DeleteAccountSheet() }
     .task(id: scenePhase) { notifications = await UNUserNotificationCenter.current().notificationSettings().authorizationStatus }
   }
@@ -171,18 +173,6 @@ struct ProfileView: View {
     case .authorized, .provisional, .ephemeral: "Açık"
     case .denied: "Kapalı"
     default: "Aç"
-    }
-  }
-
-  /// İzin ister; kapalıysa Ayarlar'ı açar. Bildirim gönderimi push sağlayıcısı seçilince gelir.
-  private func notificationsTapped() async {
-    let center = UNUserNotificationCenter.current()
-    switch notifications {
-    case .notDetermined, nil:
-      _ = try? await center.requestAuthorization(options: [.alert, .badge, .sound])
-      notifications = await center.notificationSettings().authorizationStatus
-    default:
-      openURL(URL(string: UIApplication.openNotificationSettingsURLString)!)
     }
   }
 

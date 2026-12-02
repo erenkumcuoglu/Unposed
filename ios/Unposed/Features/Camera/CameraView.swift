@@ -173,6 +173,8 @@ struct CameraView: View {
       try await API.uploadPhoto(id: id, user: me, full: shot.full, thumb: shot.thumb)
       let before = model.state?.balance ?? 0
       var state = try await API.createPhoto(id: id, clientCheck: shot.check)
+      Telemetry.photoPosted()
+      Task { await Push.shared.askIfNeeded() } // izin ilk kareden sonra sorulur (k18)
       let n = caption.trimmingCharacters(in: .whitespacesAndNewlines)
       if mood != nil || !n.isEmpty {
         // Not yazılamazsa kare yine yayında kalır; kullanıcı Profil'den ekleyebilir.
