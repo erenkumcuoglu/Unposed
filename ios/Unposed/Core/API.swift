@@ -106,14 +106,24 @@ enum API {
     return try await call { try await db.rpc("set_feed_city", params: P(p_city_id: id)).execute().value }
   }
 
+  /// Kayıtta bir kez: konumdan il bulunamazsa elle seçilen ev şehri (d27). İl kayıtlıysa sunucu reddeder.
+  static func setHomeCity(_ id: Int) async throws -> AppState {
+    struct P: Encodable { let p_city_id: Int }
+    return try await call { try await db.rpc("set_home_city", params: P(p_city_id: id)).execute().value }
+  }
+
   static func cities() async throws -> [City] {
     try await call { try await db.from("cities").select("id,name").order("name").execute().value }
   }
 
+  #if DEBUG
+  /// Yalnız hata ayıklama derlemesi: mağazasız deneme satın alması (sunucuda dev_purchases yalnız yerelde açık).
   static func devPurchase(_ product: String) async throws -> PurchaseResult {
     struct P: Encodable { let p_product: String }
     return try await call { try await db.rpc("dev_purchase", params: P(p_product: product)).execute().value }
   }
+  #endif
+
 
   // MARK: Kare
 
@@ -131,6 +141,16 @@ enum API {
   static func unblock(_ user: UUID) async throws {
     struct P: Encodable { let p_user: UUID }
     try await call { _ = try await db.rpc("unblock_user", params: P(p_user: user)).execute() }
+  }
+
+  /// Apple belirtecini iptal eder (edge function: apple-revoke). Hata yutulur; hesap silme yine sürer.
+  static func revokeApple(code: String) async {
+    struct B: Encodable { let code: String }
+    do { try await db.functions.invoke("apple-revoke", options: .init(body: B(code: code))) } catch {
+      #if DEBUG
+      print("apple-revoke:", error)
+      #endif
+    }
   }
 
   static func deleteAccount() async throws { try await call { _ = try await db.rpc("delete_account").execute() } }

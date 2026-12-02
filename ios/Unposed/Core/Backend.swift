@@ -61,6 +61,10 @@ enum AppError: LocalizedError {
       case "need_photo": return "Yeni biriyle etkileşmek için önce bir kare paylaş."
       case "photo_unavailable": return "Bu kare artık yayında değil."
       case "account_inactive": return "Hesabın şu an kullanılamıyor."
+      case "account_banned": return "Bu hesapla Unposed kullanılamıyor."
+      case "home_city_locked": return "Şehrin zaten kayıtlı; sonradan değiştirilemez."
+      case "invalid_city": return "Bu şehir listede yok."
+      case "manual_city_disabled": return "Şehri elle seçmek şu an kapalı. Konumunu kullanarak devam et."
       case "upload_missing": return "Kare yüklenemedi. Yeniden dene."
       case "note_contact": return ContactFilter.message
       case "caption_locked": return "Bu karenin notu zaten yazıldı."

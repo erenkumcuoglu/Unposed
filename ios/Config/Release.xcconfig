@@ -1,9 +1,13 @@
 #include "Shared.xcconfig"
 
-// Yayın: bulut Supabase projesi açılınca doldurulur (Frankfurt). Boşken uygulama yapılandırma hatası gösterir.
+// Yayın: bulut Supabase projesi (unposed, eu-west-1 İrlanda); değerler Eren'in onayıyla yazılır. Boşken uygulama yapılandırma hatası gösterir.
 // Geliştirici girişi bu derlemede YOKTUR (#if DEBUG); bulut projede anonim giriş de kapalı tutulmalıdır.
 SUPABASE_URL =
 SUPABASE_ANON_KEY =
+
+// Apple ile Giriş yeteneği. Kişisel (ücretsiz) geliştirici ekibi bu yeteneği desteklemediği için yalnızca yayın derlemesinde;
+// hata ayıklamada denemek için Config/Local.xcconfig'e aynı satır eklenebilir.
+CODE_SIGN_ENTITLEMENTS = Config/Unposed.entitlements
 
 SWIFT_COMPILATION_MODE = wholemodule
 SWIFT_OPTIMIZATION_LEVEL = -O

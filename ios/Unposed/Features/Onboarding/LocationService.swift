@@ -1,7 +1,9 @@
 import CoreLocation
 
-/// Yaklaşık konumdan il adı. Ham koordinat saklanmaz; sunucuya yalnızca iki ondalığa yuvarlanmış değer gider,
-/// sunucu da yalnızca il kimliğini saklar.
+/// Yaklaşık konumdan il. Cihaz azaltılmış doğruluk verir; koordinat iki ondalığa (~1 km) yuvarlanır ve
+/// Apple'ın adres çözümlemesine (CLGeocoder) de sunucuya da yalnızca yuvarlanmış değer gider. Sunucu yalnızca il kimliğini saklar.
+/// İl adı sınırda doğru ili seçmek için (yalnız en yakın il merkezi Tuzla'yı Yalova sayıyor). Sunucuda il sınırıyla
+/// eşleme gelince çözümleme kalkar (Android ile ortak karar, 2026-12-02).
 @MainActor
 final class LocationService: NSObject, CLLocationManagerDelegate {
   struct Fix { let latitude: Double; let longitude: Double; let area: String? }
@@ -35,9 +37,10 @@ final class LocationService: NSObject, CLLocationManagerDelegate {
       locationContinuation = c
       manager.requestLocation()
     }
-    let placemark = try? await CLGeocoder().reverseGeocodeLocation(loc, preferredLocale: Locale(identifier: "tr_TR")).first
     let lat = (loc.coordinate.latitude * 100).rounded() / 100
     let lon = (loc.coordinate.longitude * 100).rounded() / 100
+    let rounded = CLLocation(latitude: lat, longitude: lon)
+    let placemark = try? await CLGeocoder().reverseGeocodeLocation(rounded, preferredLocale: Locale(identifier: "tr_TR")).first
     return Fix(latitude: lat, longitude: lon, area: placemark?.administrativeArea)
   }
 

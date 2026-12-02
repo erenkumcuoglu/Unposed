@@ -55,8 +55,11 @@ struct ProfileView: View {
           Button { app.paywall = .general } label: { row("Kredi al", detail: "\(app.state?.balance ?? 0) kredi") }
         }
         list {
-          Button { Task { await notificationsTapped() } } label: { row("Bildirimler", detail: notificationLabel) }
-          divider
+          // Push sağlayıcısı bağlanana kadar gizli (yayın oturumu, Android ile aynı; 2026-12-02).
+          if AppInfo.pushEnabled {
+            Button { Task { await notificationsTapped() } } label: { row("Bildirimler", detail: notificationLabel) }
+            divider
+          }
           if app.lock.available {
             Button { Task { await app.lock.setEnabled(!app.lock.enabled) } } label: {
               row("\(app.lock.methodName.capitalizedFirst) kilidi", detail: app.lock.enabled ? "Açık" : "Kapalı")
@@ -65,9 +68,18 @@ struct ProfileView: View {
           }
           Button { blocked = true } label: { row("Engellenenler", chevron: true) }
           divider
-          Button { openURL(URL(string: "https://unposed.omegadijital.com/topluluk-kurallari/")!) } label: { row("Topluluk kuralları", chevron: true) }
+          Button { openURL(AppInfo.community) } label: { row("Topluluk kuralları", chevron: true) }
+        }
+        list {
+          Button { openURL(AppInfo.terms) } label: { row("Kullanım şartları", chevron: true) }
           divider
-          Button { openURL(URL(string: "https://unposed.omegadijital.com/gizlilik/")!) } label: { row("Gizlilik ve şartlar", chevron: true) }
+          Button { openURL(AppInfo.privacy) } label: { row("Gizlilik politikası", chevron: true) }
+          divider
+          Button { openURL(AppInfo.kvkk) } label: { row("KVKK aydınlatma metni", chevron: true) }
+          if let mail = AppInfo.supportEmail {
+            divider
+            Button { if let u = URL(string: "mailto:\(mail)") { openURL(u) } } label: { row("Destek", detail: mail) }
+          }
         }
         list {
           Button { confirmSignOut = true } label: { row("Çıkış yap") }

@@ -10,7 +10,7 @@ enum Phase: Equatable {
   case setup
   case appLockOffer // ilk açılışta bir kez: Face ID kilidi ister misin?
   case location     // konum izni istenir (ilk kez)
-  case locationWall // izin verilmedi: geçilemeyen açıklama ekranı
+  case cityPick     // izin yok ya da il bulunamadı: ili listeden seçer (kayıtta bir kez, d27)
   case main
 }
 
@@ -90,6 +90,7 @@ final class AppModel {
   func apply(_ s: AppState) {
     state = s
     MediaStore.shared.ownerPrefix = s.profile.map { $0.id.uuidString.lowercased() + "/" }
+    if let id = s.profile?.id { Store.shared.identify(id) }
     revision += 1
     guard let p = s.profile else { phase = .setup; return }
     if !lock.asked && lock.available {
@@ -97,13 +98,14 @@ final class AppModel {
       return
     }
     if p.homeCity == nil {
-      if phase != .locationWall { phase = location.isDenied ? .locationWall : .location }
+      if phase != .cityPick { phase = location.isDenied ? .cityPick : .location }
       return
     }
     if phase != .main { phase = .main }
   }
 
   func signOut() async {
+    Store.shared.reset()
     try? await Backend.client.auth.signOut()
   }
 

@@ -90,6 +90,7 @@ struct RemoteConfig: Codable, Equatable {
   func encode(to encoder: Encoder) throws { var c = encoder.singleValueContainer(); try c.encode(values) }
   func int(_ key: String) -> Int? { values[key]?.double.map { Int($0) } }
   func bool(_ key: String) -> Bool { values[key]?.bool ?? false }
+  func string(_ key: String) -> String? { values[key]?.string.flatMap { $0.isEmpty ? nil : $0 } }
   var photoLifetime: TimeInterval { Double(int("photo_lifetime_hours") ?? 24) * 3600 }
   var devPurchases: Bool { bool("dev_purchases") }
   var packs: [CreditPack] {

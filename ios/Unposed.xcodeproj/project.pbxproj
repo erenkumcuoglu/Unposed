@@ -8,6 +8,7 @@
 
 /* Begin PBXBuildFile section */
 		A10000000000000000000101 /* Supabase in Frameworks */ = {isa = PBXBuildFile; productRef = A10000000000000000000301 /* Supabase */; };
+		A10000000000000000000102 /* RevenueCat in Frameworks */ = {isa = PBXBuildFile; productRef = A10000000000000000000302 /* RevenueCat */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -28,6 +29,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				A10000000000000000000101 /* Supabase in Frameworks */,
+				A10000000000000000000102 /* RevenueCat in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -83,6 +85,7 @@
 			name = Unposed;
 			packageProductDependencies = (
 				A10000000000000000000301 /* Supabase */,
+				A10000000000000000000302 /* RevenueCat */,
 			);
 			productName = Unposed;
 			productReference = A10000000000000000000001 /* Unposed.app */;
@@ -114,6 +117,7 @@
 			minimizedProjectReferenceProxies = 1;
 			packageReferences = (
 				A10000000000000000000201 /* XCRemoteSwiftPackageReference "supabase-swift" */,
+				A10000000000000000000202 /* XCRemoteSwiftPackageReference "purchases-ios-spm" */,
 			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = A10000000000000000000042 /* Products */;
@@ -204,6 +208,14 @@
 				minimumVersion = 2.0.0;
 			};
 		};
+		A10000000000000000000202 /* XCRemoteSwiftPackageReference "purchases-ios-spm" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/RevenueCat/purchases-ios-spm";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 5.0.0;
+			};
+		};
 /* End XCRemoteSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
@@ -211,6 +223,11 @@
 			isa = XCSwiftPackageProductDependency;
 			package = A10000000000000000000201 /* XCRemoteSwiftPackageReference "supabase-swift" */;
 			productName = Supabase;
+		};
+		A10000000000000000000302 /* RevenueCat */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = A10000000000000000000202 /* XCRemoteSwiftPackageReference "purchases-ios-spm" */;
+			productName = RevenueCat;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};

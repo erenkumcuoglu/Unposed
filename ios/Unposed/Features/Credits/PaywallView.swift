@@ -88,11 +88,12 @@ struct PaywallView: View {
       .buttonStyle(.pill(.accent)).disabled(busy || pack == nil)
       .padding(.horizontal, 18).padding(.top, 12)
 
-      Text(fine).font(Typo.body(12.5)).foregroundStyle(Palette.muted).multilineTextAlignment(.center)
+      Text(fine).font(Typo.body(12.5)).foregroundStyle(Palette.muted).tint(Palette.paper).multilineTextAlignment(.center)
         .padding(.horizontal, 24).padding(.top, 10).padding(.bottom, 8)
     }
     .background(Palette.ink.ignoresSafeArea())
     .onAppear { page = PaywallContext.slides.firstIndex(of: context) ?? 0; autoplay = context == .general }
+    .task { await Store.shared.load(cfg.packs.map(\.productId)) }
     .task(id: autoplay) {
       while autoplay {
         try? await Task.sleep(for: .seconds(3.2))
@@ -101,12 +102,34 @@ struct PaywallView: View {
     }
   }
 
-  private var fine: String {
-    cfg.devPurchases ? "Tek seferlik. Kredilerin süresi dolmaz. Yerel deneme: fiyatlar örnek, ödeme alınmaz."
-                     : "Tek seferlik. Kredilerin süresi dolmaz."
+  /// Ön bilgilendirme (mesafeli satış): metin app_config.purchase_notice'ten, kesin hali avukattan gelecek.
+  private var fine: AttributedString {
+    let notice = cfg.string("purchase_notice")
+      ?? "Krediler satın alındığı anda hesabına eklenen dijital içeriktir; cayma hakkı yoktur."
+    let dev = devFallback ? " Yerel deneme: fiyatlar örnek, ödeme alınmaz." : ""
+    let md = "Tek seferlik. Kredilerin süresi dolmaz.\(dev) \(notice) [Kullanım Şartları](\(AppInfo.terms.absoluteString))"
+    var a = (try? AttributedString(markdown: md)) ?? AttributedString(md)
+    for run in a.runs where run.link != nil { a[run.range].underlineStyle = .single }
+    return a
   }
 
-  private func price(_ p: CreditPack) -> String { p.examplePrice ?? "—" }
+  /// Fiyat mağazadan (yerelleştirilmiş). Mağaza bağlı değilken yalnız hata ayıklamada örnek fiyat gösterilir.
+  private func price(_ p: CreditPack) -> String {
+    if let product = Store.shared.products[p.id] { return product.localizedPriceString }
+    #if DEBUG
+    return p.examplePrice ?? "—"
+    #else
+    return "—"
+    #endif
+  }
+
+  private var devFallback: Bool {
+    #if DEBUG
+    return cfg.devPurchases && Store.shared.products.isEmpty
+    #else
+    return false
+    #endif
+  }
 
   private func next() { withAnimation(Motion.ease) { page = (page + 1) % PaywallContext.slides.count } }
 
@@ -132,20 +155,41 @@ struct PaywallView: View {
 
   private func buy() async {
     guard let pack else { return }
-    guard cfg.devPurchases else {
-      // Mağaza (App Store + RevenueCat, #18) bağlanınca burası gerçek satın almayı başlatır.
-      app.show("Kredi satışı mağaza bağlantısından sonra açılacak.")
+    busy = true; defer { busy = false }
+    #if DEBUG
+    // Yerel deneme: mağaza bağlanmadan, ödeme alınmadan (sunucuda dev_purchases yalnızca yerelde açık). Yayın derlemesinde yok.
+    if cfg.devPurchases && Store.shared.products[pack.id] == nil {
+      do {
+        let r = try await API.devPurchase(pack.productId)
+        app.apply(r.state)
+        withAnimation(Motion.ease) { app.paywall = nil; app.celebration = r.credits }
+      } catch { app.show(AppError.from(error).errorDescription) }
       return
     }
-    busy = true; defer { busy = false }
+    #endif
+    guard Store.shared.isConfigured, Store.shared.products[pack.id] != nil else {
+      app.show("Kredi satışı şu an kapalı. Biraz sonra yeniden dene.")
+      return
+    }
+    let before = app.state?.balance ?? 0
     do {
-      let r = try await API.devPurchase(pack.productId)
-      app.apply(r.state)
-      withAnimation(Motion.ease) { app.paywall = nil; app.celebration = r.credits }
+      guard try await Store.shared.buy(pack.id) else { return } // vazgeçti
+      // Kredi sunucuda, RevenueCat'in web kancasıyla yazılır; birkaç saniye içinde bakiyeye yansır.
+      for _ in 0..<12 {
+        if let s = try? await API.myState(), s.balance > before {
+          app.apply(s)
+          withAnimation(Motion.ease) { app.paywall = nil; app.celebration = s.balance - before }
+          return
+        }
+        try? await Task.sleep(for: .seconds(1))
+      }
+      withAnimation(Motion.ease) { app.paywall = nil }
+      app.show("Ödemen alındı. Krediler birkaç dakika içinde hesabında olur.")
     } catch {
-      app.show(AppError.from(error).errorDescription)
+      app.show((error as? LocalizedError)?.errorDescription ?? "Satın alma tamamlanamadı. Yeniden dene.")
     }
   }
+
 }
 
 /// Fayda çizimleri (prototip .ill): kendi karen varsa onu kullanır.

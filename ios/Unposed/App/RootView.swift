@@ -18,7 +18,7 @@ struct RootView: View {
       case .setup: SetupView()
       case .appLockOffer: AppLockOfferView()
       case .location: LocationAskView()
-      case .locationWall: LocationWallView()
+      case .cityPick: CityPickView()
       case .main: MainView()
       }
     }
@@ -29,8 +29,8 @@ struct RootView: View {
     .onAppear { model.lock.update(); if model.lock.locked { Task { await model.lock.unlock() } } }
     .onChange(of: scenePhase) { _, phase in
       model.lock.sceneChanged(to: phase)
-      // Ayarlar'dan konum izni verip dönen kullanıcı için duvarı yeniden dene.
-      if phase == .active, model.phase == .locationWall, model.location.isAuthorized {
+      // Ayarlar'dan konum izni verip dönen kullanıcı için konumu yeniden dene.
+      if phase == .active, model.phase == .cityPick, model.location.isAuthorized {
         Task { try? await model.updateCity(announce: true); if model.phase == .main { model.cameraOpen = true } }
       }
     }

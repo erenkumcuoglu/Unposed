@@ -2,6 +2,8 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
+	<key>ITSAppUsesNonExemptEncryption</key>
+	<false/>
 	<key>NSAppTransportSecurity</key>
 	<dict>
 		<key>NSAllowsLocalNetworking</key>
@@ -15,9 +17,17 @@
 	<array>
 		<string>BricolageGrotesque.ttf</string>
 	</array>
+	<key>UnposedGoogleClientID</key>
+	<string>$(GOOGLE_IOS_CLIENT_ID)</string>
+	<key>UnposedRevenueCatKey</key>
+	<string>$(REVENUECAT_API_KEY)</string>
 	<key>UnposedSupabaseKey</key>
 	<string>$(SUPABASE_ANON_KEY)</string>
 	<key>UnposedSupabaseURL</key>
 	<string>$(SUPABASE_URL)</string>
+	<key>UnposedSupportEmail</key>
+	<string>$(SUPPORT_EMAIL)</string>
+	<key>UnposedWebRoot</key>
+	<string>$(WEB_ROOT)</string>
 </dict>
 </plist>

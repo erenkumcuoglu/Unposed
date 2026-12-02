@@ -84,48 +84,21 @@ struct FilterSheet: View {
 struct CitySheet: View {
   @Environment(AppModel.self) private var app
   @Environment(\.dismiss) private var dismiss
-  @State private var cities: [City] = []
-  @State private var query = ""
   @State private var busy = false
 
   private var home: City? { app.profile?.homeCity }
   private var current: City? { app.profile?.feedCity ?? home }
-  private var shown: [City] {
-    let q = query.trimmingCharacters(in: .whitespaces).lowercased(with: Locale(identifier: "tr_TR"))
-    let list = q.isEmpty ? cities : cities.filter { $0.name.lowercased(with: Locale(identifier: "tr_TR")).contains(q) }
-    // Kendi şehri ve şu an bakılan şehir en üstte.
-    return list.sorted { a, b in rank(a) != rank(b) ? rank(a) < rank(b) : a.name.compare(b.name, locale: Locale(identifier: "tr_TR")) == .orderedAscending }
-  }
-  private func rank(_ c: City) -> Int { c == current ? 0 : c == home ? 1 : 2 }
 
   var body: some View {
     VStack(alignment: .leading, spacing: 14) {
       SheetTitle(title: "Hangi şehrin akışı?", message: (app.state?.freeCityChangeLeft ?? true
         ? "Bugünkü ücretsiz değişikliğin duruyor."
         : "Bugünkü ücretsiz değişikliğini kullandın; yenisi \(app.config.cost("cost_city_change")) kredi.") + " Kendi şehrine dönmek ücretsiz.")
-      UnposedTextField(placeholder: "Şehir ara", text: $query)
-      ScrollView {
-        LazyVStack(spacing: 0) {
-          ForEach(shown, id: \.id) { c in
-            Button { Task { await pick(c) } } label: {
-              HStack {
-                Text(c.name).font(Typo.body(16, weight: c == current ? .semibold : .regular))
-                Spacer()
-                Text(c == current ? "şu an buradasın" : c == home ? "konumun" : "")
-                  .font(Typo.body(13)).foregroundStyle(c == current ? Palette.accent : Palette.muted)
-              }
-              .foregroundStyle(Palette.paper)
-              .frame(minHeight: 50).contentShape(Rectangle())
-            }
-            .buttonStyle(.plain).disabled(busy)
-            .overlay(alignment: .bottom) { Rectangle().fill(Palette.line).frame(height: 1) }
-          }
-        }
-      }
-      .scrollIndicators(.hidden)
+      CityList(pinned: [current, home].compactMap { $0 }, busy: busy) { c in
+        c == current ? ("şu an buradasın", true) : c == home ? ("konumun", false) : nil
+      } onPick: { c in Task { await pick(c) } }
     }
     .sheetChrome([.medium, .large])
-    .task { if let l = try? await API.cities() { cities = l } }
   }
 
   private func pick(_ c: City) async {
@@ -138,12 +111,57 @@ struct CitySheet: View {
   }
 }
 
+/// 81 il: arama kutusu ve liste. Akış şehri (CitySheet) ve kayıttaki elle il seçimi (CityPickView) ortak kullanır.
+struct CityList: View {
+  var pinned: [City] = []
+  var busy = false
+  /// Satırın sağındaki etiket ve vurgulu olup olmadığı.
+  var tag: (City) -> (String, Bool)? = { _ in nil }
+  let onPick: (City) -> Void
+  @State private var cities: [City] = []
+  @State private var query = ""
+
+  private var shown: [City] {
+    let tr = Locale(identifier: "tr_TR")
+    let q = query.trimmingCharacters(in: .whitespaces).lowercased(with: tr)
+    let list = q.isEmpty ? cities : cities.filter { $0.name.lowercased(with: tr).contains(q) }
+    func rank(_ c: City) -> Int { pinned.firstIndex(of: c) ?? pinned.count }
+    return list.sorted { a, b in rank(a) != rank(b) ? rank(a) < rank(b) : a.name.compare(b.name, locale: tr) == .orderedAscending }
+  }
+
+  var body: some View {
+    VStack(alignment: .leading, spacing: 14) {
+      UnposedTextField(placeholder: "Şehir ara", text: $query)
+      ScrollView {
+        LazyVStack(spacing: 0) {
+          ForEach(shown, id: \.id) { c in
+            let t = tag(c)
+            Button { onPick(c) } label: {
+              HStack {
+                Text(c.name).font(Typo.body(16, weight: t?.1 == true ? .semibold : .regular))
+                Spacer()
+                Text(t?.0 ?? "").font(Typo.body(13)).foregroundStyle(t?.1 == true ? Palette.accent : Palette.muted)
+              }
+              .foregroundStyle(Palette.paper)
+              .frame(minHeight: 50).contentShape(Rectangle())
+            }
+            .buttonStyle(.plain).disabled(busy)
+            .overlay(alignment: .bottom) { Rectangle().fill(Palette.line).frame(height: 1) }
+          }
+        }
+      }
+      .scrollIndicators(.hidden)
+    }
+    .task { if let l = try? await API.cities() { cities = l } }
+  }
+}
+
 // MARK: - Davet (#22)
 
 struct InviteSheet: View {
   @Environment(AppModel.self) private var app
   @State private var copied = false
-  private var url: URL? { app.profile.flatMap { URL(string: "https://unposed.omegadijital.com/d/\($0.inviteCode)") } }
+  private var url: URL? { app.profile.map { AppInfo.invite($0.inviteCode) } }
 
   var body: some View {
     VStack(alignment: .leading, spacing: 18) {
@@ -221,19 +239,31 @@ struct DeleteAccountSheet: View {
   var body: some View {
     VStack(alignment: .leading, spacing: 14) {
       SheetTitle(title: "Hesabını silmek üzeresin.",
-                 message: "Karen, eşleşmelerin, sohbetlerin ve \(app.state?.balance ?? 0) kredin kalıcı olarak silinir. Geri alınamaz.")
+                 message: "Hesabın, karen, eşleşmelerin, sohbetlerin ve fotoğrafların kalıcı olarak silinir. "
+                   + "Kalan \(app.state?.balance ?? 0) kredin de silinir, iade edilmez. Geri alınamaz.")
+      Text("Hakkında ya da senin yaptığın bir rapor varsa, yasal yükümlülük nedeniyle raporun kimliğinden ayrılmış özeti ve raporlanan içerik belirli bir süre saklanır.")
+        .font(Typo.body(13)).foregroundStyle(Palette.muted)
       Button { Task { await delete() } } label: {
         if busy { ProgressView().tint(Palette.ink) } else { Text("Hesabımı kalıcı olarak sil") }
       }
       .buttonStyle(.pill(.danger)).disabled(busy).padding(.top, 6)
       Button("Vazgeç") { dismiss() }.buttonStyle(.pill(.ghost)).disabled(busy)
     }
-    .sheetChrome([.height(300)])
+    .sheetChrome([.height(380)])
   }
 
   private func delete() async {
     busy = true; defer { busy = false }
     do {
+      // Apple ile girilen hesapta Apple belirteci iptal edilir (Apple şartı). Taze yetki kodu için Apple penceresi bir kez açılır;
+      // kullanıcı onaylamazsa silme yapılmaz. Sunucudaki iptal başarısız olsa da hesap silinir; sorun sunucu kaydında görünür.
+      if SocialAuth.isAppleUser {
+        guard let code = try? await SocialAuth.appleAuthorizationCode() else {
+          app.show("Hesabını silmek için Apple ile onaylaman gerekiyor.")
+          return
+        }
+        await API.revokeApple(code: code)
+      }
       try await API.deleteAccount()
       dismiss()
       await app.signOut()

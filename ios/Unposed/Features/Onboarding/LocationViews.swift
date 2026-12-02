@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Kayıttan sonra: "Şehrini konumundan alalım." Şehir sorulmaz; yaklaşık konumdan bulunur.
+/// Kayıttan sonra: "Şehrini konumundan alalım." İzin verilmezse ya da il bulunamazsa ili elle seçer (CityPickView, d27).
 struct LocationAskView: View {
   @Environment(AppModel.self) private var model
   @State private var busy = false
@@ -17,7 +17,7 @@ struct LocationAskView: View {
           if busy { ProgressView().tint(Palette.accentInk) } else { Text("Konumumu kullan") }
         }
         .buttonStyle(.pill(.accent)).padding(.top, 10)
-        Button("İzin verme") { model.phase = .locationWall }.buttonStyle(.pill(.ghost)).padding(.top, 10)
+        Button("Şehrimi kendim seçeyim") { model.phase = .cityPick }.buttonStyle(.pill(.ghost)).padding(.top, 10)
       }
       .padding(.horizontal, 20).padding(.top, 10).padding(.bottom, 30)
       .background(Palette.surface, in: UnevenRoundedRectangle(topLeadingRadius: 28, topTrailingRadius: 28))
@@ -34,9 +34,13 @@ struct LocationAskView: View {
         try await model.updateCity(announce: true)
         model.cameraOpen = true // prototip: konumdan sonra doğrudan kamera
       } catch LocationService.Failure.denied {
-        model.phase = .locationWall
+        model.phase = .cityPick
       } catch LocationService.Failure.unavailable {
-        model.show("Konumun alınamadı. Biraz sonra yeniden dene.")
+        model.show("Konumun alınamadı. Şehrini listeden seçebilirsin.")
+        model.phase = .cityPick
+      } catch let e where AppError.from(e).code == "outside_service_area" {
+        model.show("Konumundan şehir bulamadık. Şehrini listeden seç.")
+        model.phase = .cityPick
       } catch {
         model.show(AppError.from(error).errorDescription)
       }
@@ -44,41 +48,49 @@ struct LocationAskView: View {
   }
 }
 
-/// İzin verilmezse geçilemeyen açıklama ekranı; elle şehir girişi yok (karar 2026-11-27).
-struct LocationWallView: View {
+/// Konum izni yoksa ya da konumdan il bulunamazsa ev şehri listeden seçilir; yalnızca kayıtta, bir kez (Eren, d27, 2026-12-02).
+/// Sonradan ev şehri elle değişmez; başka şehrin akışına bakmak (CitySheet) aynen kalır.
+struct CityPickView: View {
   @Environment(AppModel.self) private var model
   @Environment(\.openURL) private var openURL
+  @State private var choice: City?
+  @State private var busy = false
 
   var body: some View {
     VStack(alignment: .leading, spacing: 0) {
-      ZStack {
-        ForEach(0..<3) { i in
-          RoundedRectangle(cornerRadius: 12, style: .continuous)
-            .fill(LinearGradient(colors: [Color(hue: [0.05, 0.6, 0.1][i], saturation: 0.15, brightness: 0.45), Palette.raised],
-                                 startPoint: .top, endPoint: .bottom))
-            .frame(width: 108, height: 144)
-            .rotationEffect(.degrees([-8, 3, 9][i]))
-            .offset(x: [-100, 0, 100][i], y: [30, 0, 44][i])
-        }
-        Image(systemName: "mappin.and.ellipse").font(.system(size: 26, weight: .semibold)).foregroundStyle(Palette.accentInk)
-          .frame(width: 64, height: 64).background(Palette.accent, in: Circle()).offset(y: 30)
-      }
-      .frame(maxWidth: .infinity).frame(height: 250).padding(.top, 20)
-      .accessibilityHidden(true)
-      Spacer()
-      Text("Konum olmadan akış açılmıyor.").font(Typo.display(38)).displayTracking(38).foregroundStyle(Palette.paper)
-        .padding(.bottom, 12)
-      Text("Unposed sana şehrindeki kareleri gösterir; şehrini bilmeden akışı açamayız. Yalnızca şehrin görünür, tam konumun saklanmaz.")
-        .font(Typo.body(15)).foregroundStyle(Palette.muted).padding(.bottom, 28)
-      Button("Ayarlar'dan konuma izin ver") {
+      Text("Şehrini seç.").font(Typo.display(38)).displayTracking(38).foregroundStyle(Palette.paper)
+      Text("Akışında bu şehrin kareleri görünür, profilinde de bu şehir yazar. Ev şehrin sonradan değiştirilemez; başka şehirlerin akışına her zaman bakabilirsin.")
+        .font(Typo.body(15)).foregroundStyle(Palette.muted).padding(.top, 10).padding(.bottom, 16)
+      Button(model.location.isDenied ? "Ayarlar'dan konuma izin ver" : "Konumumu kullan") {
         if model.location.isDenied {
           openURL(URL(string: UIApplication.openSettingsURLString)!)
         } else {
-          model.phase = .location // henüz hiç sorulmadıysa sistem penceresi açılır
+          model.phase = .location
         }
       }
-      .buttonStyle(.pill(.accent))
+      .font(Typo.body(15, weight: .semibold)).foregroundStyle(Palette.accent).padding(.bottom, 14)
+      CityList(busy: busy) { choice = $0 }
     }
-    .padding(.horizontal, 24).padding(.top, 48).padding(.bottom, 16)
+    .padding(.horizontal, 24).padding(.top, 48)
+    .confirmationDialog(choice.map { "Ev şehrin \($0.name) olsun mu?" } ?? "",
+                        isPresented: Binding(get: { choice != nil }, set: { if !$0 { choice = nil } }),
+                        titleVisibility: .visible, presenting: choice) { c in
+      Button("\(c.name) olsun") { Task { await save(c) } }
+      Button("Vazgeç", role: .cancel) {}
+    } message: { _ in
+      Text("Ev şehrin sonradan değiştirilemez.")
+    }
+  }
+
+  private func save(_ c: City) async {
+    busy = true; defer { busy = false }
+    do {
+      let s = try await API.setHomeCity(c.id)
+      model.apply(s)
+      model.show("Şehrin \(c.name) olarak ayarlandı.")
+      if model.phase == .main { model.cameraOpen = true }
+    } catch {
+      model.show(AppError.from(error).errorDescription)
+    }
   }
 }

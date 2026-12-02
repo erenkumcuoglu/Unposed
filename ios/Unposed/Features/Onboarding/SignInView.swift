@@ -1,8 +1,8 @@
 import SwiftUI
 import Supabase
 
-/// Giriş: Apple ve Google (#6). Apple kuruluş hesabı ve Google kimlik bilgileri gelene kadar bu ikisi çalışmaz;
-/// hata ayıklama derlemesinde yerel sunucuya geçici bir geliştirici girişi vardır. Yayın derlemesine girmez (#if DEBUG).
+/// Giriş: Apple ve Google (#6), ikisi de Supabase'e kimlik belirteci verir (Core/SocialAuth.swift).
+/// Hata ayıklama derlemesinde yerel sunucuya geçici bir geliştirici girişi de vardır; yayın derlemesine girmez (#if DEBUG).
 struct SignInView: View {
   @Environment(AppModel.self) private var model
   @State private var busy = false
@@ -15,22 +15,38 @@ struct SignInView: View {
         .padding(.bottom, 12)
       Text("Şifre yok, form yok. Hesabın yalnızca seni tanımak için.").font(Typo.body(15)).foregroundStyle(Palette.muted)
         .padding(.bottom, 28)
-      Button { pending("Apple") } label: { Label("Apple ile devam et", systemImage: "apple.logo") }
+      Button { run(SocialAuth.signInWithApple) } label: { Label("Apple ile devam et", systemImage: "apple.logo") }
         .buttonStyle(.pill(.paper))
-      Button { pending("Google") } label: { Label("Google ile devam et", systemImage: "g.circle") }
+      Button { run(SocialAuth.signInWithGoogle) } label: { Label("Google ile devam et", systemImage: "g.circle") }
         .buttonStyle(.pill(.ghost)).padding(.top, 12)
       #if DEBUG
       DevSignInButton(busy: $busy).padding(.top, 12)
       #endif
-      Text("Devam ederek 18 yaşından büyük olduğunu beyan eder, \(Text("Kullanım Şartları").underline())'nı ve \(Text("Topluluk Kuralları").underline())'nı kabul edersin.")
-        .font(Typo.body(12.5)).foregroundStyle(Palette.muted).lineSpacing(3).padding(.top, 18)
+      Text(consent)
+        .font(Typo.body(12.5)).foregroundStyle(Palette.muted).tint(Palette.paper).lineSpacing(3).padding(.top, 18)
     }
     .padding(.horizontal, 24).padding(.top, 48).padding(.bottom, 16)
     .disabled(busy)
   }
 
-  private func pending(_ provider: String) {
-    model.show("\(provider) ile giriş henüz bağlanmadı.")
+  /// Sözleşme onayı (App Store 1.2): şartlar, kurallar, gizlilik ve KVKK ayrı ayrı bağlantı.
+  private var consent: AttributedString {
+    let md = "Devam ederek 18 yaşından büyük olduğunu beyan eder, [Kullanım Şartları](\(AppInfo.terms.absoluteString))'nı ve "
+      + "[Topluluk Kuralları](\(AppInfo.community.absoluteString))'nı kabul edersin. "
+      + "[Gizlilik Politikası](\(AppInfo.privacy.absoluteString)) ile [KVKK Aydınlatma Metni](\(AppInfo.kvkk.absoluteString))'ni okuduğunu onaylarsın."
+    var a = (try? AttributedString(markdown: md)) ?? AttributedString(md)
+    for run in a.runs where run.link != nil { a[run.range].underlineStyle = .single }
+    return a
+  }
+
+  private func run(_ action: @escaping @MainActor () async throws -> Void) {
+    busy = true
+    Task {
+      defer { busy = false }
+      do { try await action() } catch {
+        if let e = error as? SocialAuthError { model.show(e.errorDescription) } else { model.show(AppError.from(error).errorDescription) }
+      }
+    }
   }
 }
 
