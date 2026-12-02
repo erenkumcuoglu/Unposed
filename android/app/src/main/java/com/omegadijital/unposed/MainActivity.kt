@@ -36,6 +36,7 @@ class MainActivity : FragmentActivity() {
     val model = (application as UnposedApplication).model
     model.lock.attach(this)
     handleAuthLink(intent)
+    handlePush(intent)
     setContent {
       MaterialTheme(colorScheme = darkColorScheme(primary = Palette.accent, background = Palette.ink, surface = Palette.surface)) {
         CompositionLocalProvider(LocalApp provides model, LocalScreenRecording provides recording.value) { RootScreen() }
@@ -46,6 +47,25 @@ class MainActivity : FragmentActivity() {
   override fun onNewIntent(intent: Intent) {
     super.onNewIntent(intent)
     handleAuthLink(intent)
+    handlePush(intent)
+  }
+
+  /**
+   * Bildirime dokunma: mesaj ve eşleşme karşı kişinin sohbetini, beğeni Erişim'i açar.
+   * Uygulama açıkken gösterilen bildirim push_kind/push_user taşır; arka planda sistemin gösterdiği bildirim FCM data alanlarını
+   * (kind, other_id) doğrudan extra olarak verir.
+   */
+  private fun handlePush(intent: Intent?) {
+    val extras = intent?.extras ?: return
+    val kind = extras.getString(com.omegadijital.unposed.core.Push.EXTRA_KIND)?.let { runCatching { com.omegadijital.unposed.core.Push.Kind.valueOf(it) }.getOrNull() }
+      ?: com.omegadijital.unposed.core.Push.kindOf(extras.getString("kind")) ?: return
+    val user = extras.getString(com.omegadijital.unposed.core.Push.EXTRA_USER) ?: extras.getString("ref")?.takeIf { it.isNotBlank() }
+    val model = (application as UnposedApplication).model
+    when (kind) {
+      com.omegadijital.unposed.core.Push.Kind.LIKE -> model.requestedTab = com.omegadijital.unposed.design.MainTab.Reach
+      else -> if (user != null) model.openChat(user) else model.requestedTab = com.omegadijital.unposed.design.MainTab.Chats
+    }
+    intent.removeExtra(com.omegadijital.unposed.core.Push.EXTRA_KIND); intent.removeExtra("kind")
   }
 
   /** Apple ile Giriş dönüşü (unposed://auth-callback#access_token=…): oturumu Supabase'e verir. */

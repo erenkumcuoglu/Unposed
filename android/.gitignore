@@ -11,3 +11,4 @@ keystore.properties
 release.properties
 *.jks
 *.keystore
+google-services.json

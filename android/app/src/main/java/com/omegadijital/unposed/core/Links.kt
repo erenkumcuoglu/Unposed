@@ -15,9 +15,6 @@ object Links {
   const val SUPPORT_EMAIL = ""
 
   fun invite(code: String) = "$WEB_ROOT/d/$code"
-
-  /** Uzak bildirim (push) sağlayıcısı seçilene kadar Bildirimler satırı ve izin isteği kapalı (izin isteyip kullanmamak inceleme sorusu doğurur). */
-  const val PUSH_NOTIFICATIONS = false
 }
 
 /**

@@ -39,6 +39,9 @@ val LocalApp = staticCompositionLocalOf<AppModel> { error("AppModel yok") }
 
 /** Uygulamanın tek durum kaynağı: oturum, profil, etkin kare, bakiye ve uzaktan ayarlar. */
 class AppModel(context: Context) {
+  private val appContext = context.applicationContext
+  /** İlk kare paylaşıldıktan sonra bildirim izni bir kez sorulur (RootScreen). */
+  var askPushPermission by mutableStateOf(false)
   val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
   val location = LocationService(context.applicationContext)
   val lock = AppLock(context.applicationContext)
@@ -115,6 +118,7 @@ class AppModel(context: Context) {
     s.profile?.let { p ->
       scope.launch { com.omegadijital.unposed.core.Store.identify(p.id.lowercase()) }
       com.omegadijital.unposed.core.Analytics.identify(p.id.lowercase())
+      com.omegadijital.unposed.core.Push.register(appContext)
     }
     revision += 1
     val p = s.profile ?: run { phase = Phase.Setup; return }
@@ -130,6 +134,7 @@ class AppModel(context: Context) {
   suspend fun signOut() {
     com.omegadijital.unposed.core.Store.reset()
     com.omegadijital.unposed.core.Analytics.reset()
+    com.omegadijital.unposed.core.Push.unregister()
     runCatching { Backend.client.auth.signOut() }
     state = null
     phase = Phase.SignIn

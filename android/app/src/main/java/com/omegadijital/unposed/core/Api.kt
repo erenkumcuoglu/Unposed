@@ -41,6 +41,17 @@ object Api {
   /** Konumsuz kayıtta ev şehri; yalnız ev şehri boşken bir kez (karar d27). */
   suspend fun setHomeCity(cityId: Int): AppState = rpc("set_home_city", buildJsonObject { put("p_city_id", cityId) })
 
+  /** Bildirim belirteci (FCM). Sözleşme: supabase/migrations/20261202160000_push.sql. */
+  suspend fun registerPush(token: String, env: String) =
+    rpcUnit("register_push", buildJsonObject { put("p_token", token); put("p_platform", "android"); put("p_env", env) })
+
+  suspend fun unregisterPush(token: String) = rpcUnit("unregister_push", buildJsonObject { put("p_token", token) })
+
+  suspend fun pushPrefs(): PushPrefs = rpc("my_push_prefs")
+
+  suspend fun setPushPrefs(p: PushPrefs): PushPrefs =
+    rpc("set_push_prefs", buildJsonObject { put("p_messages", p.messages); put("p_likes", p.likes); put("p_matches", p.matches) })
+
   suspend fun setLocation(lat: Double, lon: Double, area: String?): AppState =
     rpc("set_location", buildJsonObject { put("p_lat", lat); put("p_lon", lon); put("p_area", area) })
 

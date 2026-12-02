@@ -7,7 +7,8 @@
   <uses-permission android:name="android.permission.CAMERA" />
   <!-- Yaklaşık konum: yalnızca şehir bulunur, tam konum saklanmaz. -->
   <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
-  <!-- POST_NOTIFICATIONS: uzak bildirim gelince eklenecek (Links.PUSH_NOTIFICATIONS). -->
+  <!-- Bildirimler (Android 13+): izin ilk kare paylaşıldıktan sonra ya da Profil → Bildirimler'den istenir. -->
+  <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
   <!-- Ekran kaydında başkalarının kareleri bulanıklaşır (Android 15+). -->
   <uses-permission android:name="android.permission.DETECT_SCREEN_RECORDING" />
 
@@ -43,5 +44,18 @@
         <data android:scheme="${authScheme}" android:host="auth-callback" />
       </intent-filter>
     </activity>
+
+    <!-- Bildirimler (FCM). Belirteç yalnız giriş yapmış ve izin vermiş kullanıcıda üretilir (otomatik başlatma kapalı). -->
+    <service android:name=".core.PushService" android:exported="false">
+      <intent-filter>
+        <action android:name="com.google.firebase.MESSAGING_EVENT" />
+      </intent-filter>
+    </service>
+    <meta-data android:name="firebase_messaging_auto_init_enabled" android:value="false" />
+    <meta-data android:name="firebase_analytics_collection_deactivated" android:value="true" />
+    <meta-data android:name="delivery_metrics_exported_to_big_query_enabled" android:value="false" />
+    <meta-data android:name="com.google.firebase.messaging.default_notification_icon" android:resource="@drawable/ic_notification" />
+    <meta-data android:name="com.google.firebase.messaging.default_notification_color" android:resource="@color/accent" />
+    <meta-data android:name="com.google.firebase.messaging.default_notification_channel_id" android:value="message" />
   </application>
 </manifest>

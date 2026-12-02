@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Bildirim simgesi: amblem (ic_launcher_monochrome ile aynı çizim), tek renk; sistem renklendirir. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+  android:width="24dp" android:height="24dp" android:viewportWidth="100" android:viewportHeight="100">
+  <path android:strokeColor="#FFFFFFFF" android:strokeWidth="13" android:strokeLineCap="round"
+    android:pathData="M50,20 A30,30 0 1,1 21.45,59.22" />
+  <path android:fillColor="#FFFFFFFF" android:pathData="M28.8,28.8m-8,0a8,8 0,1 1,16 0a8,8 0,1 1,-16 0" />
+</vector>

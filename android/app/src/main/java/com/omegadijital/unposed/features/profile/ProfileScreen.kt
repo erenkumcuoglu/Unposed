@@ -84,6 +84,7 @@ fun ProfileScreen() {
   val scope = rememberCoroutineScope()
   var confirmSignOut by remember { mutableStateOf(false) }
   var invite by remember { mutableStateOf(false) }
+  var notificationSheet by remember { mutableStateOf(false) }
   var blocked by remember { mutableStateOf(false) }
   var deleting by remember { mutableStateOf(false) }
   var busy by remember { mutableStateOf(false) }
@@ -99,11 +100,6 @@ fun ProfileScreen() {
     val obs = LifecycleEventObserver { _, e -> if (e == Lifecycle.Event.ON_RESUME) notificationsOn = NotificationManagerCompat.from(context).areNotificationsEnabled() }
     lifecycle.lifecycle.addObserver(obs)
     onDispose { lifecycle.lifecycle.removeObserver(obs) }
-  }
-  val notifLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-    notificationsOn = granted
-    notificationsAsked = true
-    context.getSharedPreferences("unposed", 0).edit().putBoolean("notifications.asked", true).apply()
   }
   fun open(url: String) = context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
 
@@ -151,11 +147,8 @@ fun ProfileScreen() {
         ListRow("Kredi al", "${app.state?.balance ?: 0} kredi") { app.paywall = PaywallContext.General }
       }
       Group {
-        if (com.omegadijital.unposed.core.Links.PUSH_NOTIFICATIONS) {
-          ListRow("Bildirimler", if (notificationsOn) "Açık" else if (notificationsAsked) "Kapalı" else "Aç") {
-            if (!notificationsOn && Build.VERSION.SDK_INT >= 33 && !notificationsAsked) notifLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
-            else context.startActivity(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName))
-          }
+        if (com.omegadijital.unposed.core.Push.configured) {
+          ListRow("Bildirimler", if (notificationsOn) "Açık" else if (notificationsAsked) "Kapalı" else "Aç") { notificationSheet = true }
           RowDivider()
         }
         if (app.lock.available) {
@@ -201,6 +194,11 @@ fun ProfileScreen() {
     )
   }
   if (invite) InviteSheet { invite = false }
+  if (notificationSheet) com.omegadijital.unposed.features.credits.NotificationsSheet {
+    notificationSheet = false
+    notificationsOn = com.omegadijital.unposed.core.Push.permitted(context)
+    notificationsAsked = context.getSharedPreferences("unposed", 0).getBoolean("notifications.asked", false)
+  }
   if (captioning) com.omegadijital.unposed.features.camera.CaptionSheet { captioning = false }
   if (confirmPhotoDelete) com.omegadijital.unposed.features.camera.DeletePhotoDialog({ confirmPhotoDelete = false })
   if (blocked) BlockedSheet { blocked = false }

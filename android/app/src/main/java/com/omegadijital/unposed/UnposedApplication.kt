@@ -11,6 +11,7 @@ class UnposedApplication : Application() {
     super.onCreate()
     com.omegadijital.unposed.core.Analytics.start(this)
     com.omegadijital.unposed.core.Store.start(this)
+    com.omegadijital.unposed.core.Push.start(this)
     model = AppModel(this)
     model.start()
   }

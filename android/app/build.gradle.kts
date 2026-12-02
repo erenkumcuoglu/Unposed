@@ -18,6 +18,11 @@ fun loadProps(name: String) = Properties().apply {
 val releaseProps = loadProps("release.properties")
 val keystoreProps = loadProps("keystore.properties")
 fun secret(key: String): String = (findProperty("unposed.$key") as String?) ?: releaseProps.getProperty(key, "")
+// Bildirimler (FCM): Firebase konsolundan indirilen app/google-services.json (git'e girmez).
+// Dosya yoksa derleme kırılmaz; bildirimler kapalı derlenir (BuildConfig.PUSH_CONFIGURED = false).
+val pushConfigured = file("google-services.json").exists()
+if (pushConfigured) apply(plugin = "com.google.gms.google-services")
+
 fun quoted(v: String) = "\"" + v.replace("\\", "\\\\").replace("\"", "\\\"") + "\""
 
 android {
@@ -36,6 +41,7 @@ android {
     // İki derlemede de aynı kaynaktan; boşken ilgili düğme anlaşılır bir mesaj gösterir.
     buildConfigField("String", "GOOGLE_WEB_CLIENT_ID", quoted(secret("googleWebClientId")))
     buildConfigField("String", "REVENUECAT_API_KEY", quoted(secret("revenueCatApiKey")))
+    buildConfigField("boolean", "PUSH_CONFIGURED", pushConfigured.toString())
     // Apple ile Giriş (Supabase OAuth web akışı) dönüş adresi: unposed://auth-callback
     manifestPlaceholders["authScheme"] = "unposed"
   }
@@ -108,6 +114,9 @@ dependencies {
   implementation("androidx.activity:activity-compose:1.10.1")
   implementation("androidx.lifecycle:lifecycle-runtime-compose:2.8.7")
   implementation("androidx.lifecycle:lifecycle-process:2.8.7")
+  // Bildirimler: yalnız Firebase Cloud Messaging; Firebase Analytics eklenmez.
+  implementation(platform("com.google.firebase:firebase-bom:33.7.0"))
+  implementation("com.google.firebase:firebase-messaging")
   implementation("androidx.core:core-splashscreen:1.0.1")
   implementation("androidx.biometric:biometric:1.1.0")
   implementation("androidx.fragment:fragment-ktx:1.8.6")

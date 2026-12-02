@@ -76,6 +76,7 @@ fun RootScreen() {
         }
       }
     }
+    PushPermissionAsk()
     AnimatedVisibility(app.cameraOpen, enter = slideInVertically(Motion.ease(450)) { it }, exit = slideOutVertically(Motion.ease(350)) { it }) {
       CameraScreen(onClose = { app.cameraOpen = false })
     }
@@ -138,3 +139,25 @@ private fun ToastHost() {
   }
 }
 
+
+/** İlk kareden sonra bir kez: Android 13+ sistem izni; eski sürümlerde izin gerekmez, belirteç doğrudan kaydedilir. */
+@Composable
+private fun PushPermissionAsk() {
+  val app = LocalApp.current
+  val context = androidx.compose.ui.platform.LocalContext.current
+  val launcher = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.RequestPermission()) { granted ->
+    context.getSharedPreferences("unposed", 0).edit().putBoolean("notifications.asked", true).apply()
+    if (granted) com.omegadijital.unposed.core.Push.register(context)
+  }
+  // Anahtar değişince LaunchedEffect iptal olurdu; bayrak snapshotFlow ile izlenir (chatRequest ile aynı yöntem).
+  androidx.compose.runtime.LaunchedEffect(Unit) {
+    androidx.compose.runtime.snapshotFlow { app.askPushPermission }.collect { ask ->
+      if (!ask) return@collect
+      app.askPushPermission = false
+      // Kamera kapanıp "Karen yayında" görünsün diye kısa bekleme.
+      kotlinx.coroutines.delay(1200)
+      if (android.os.Build.VERSION.SDK_INT >= 33) launcher.launch(android.Manifest.permission.POST_NOTIFICATIONS)
+      else com.omegadijital.unposed.core.Push.register(context)
+    }
+  }
+}

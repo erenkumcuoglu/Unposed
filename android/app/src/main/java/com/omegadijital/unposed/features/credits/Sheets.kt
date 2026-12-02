@@ -300,3 +300,64 @@ fun DeleteAccountSheet(onDismiss: () -> Unit) {
     }
   }
 }
+
+// Bildirimler (k18): izin durumu ve üç tercih (iOS NotificationsSheet ile aynı metinler).
+
+@Composable
+fun NotificationsSheet(onDismiss: () -> Unit) {
+  val app = LocalApp.current
+  val context = LocalContext.current
+  val scope = rememberCoroutineScope()
+  val prefsStore = remember { context.getSharedPreferences("unposed", 0) }
+  var allowed by remember { mutableStateOf(com.omegadijital.unposed.core.Push.permitted(context)) }
+  var asked by remember { mutableStateOf(prefsStore.getBoolean("notifications.asked", false)) }
+  var prefs by remember { mutableStateOf<com.omegadijital.unposed.core.PushPrefs?>(null) }
+  LaunchedEffect(Unit) { prefs = runCatching { Api.pushPrefs() }.getOrNull() }
+  val launcher = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.RequestPermission()) { granted ->
+    asked = true; allowed = granted
+    prefsStore.edit().putBoolean("notifications.asked", true).apply()
+    if (granted) com.omegadijital.unposed.core.Push.register(context)
+  }
+  fun toggle(change: (com.omegadijital.unposed.core.PushPrefs) -> com.omegadijital.unposed.core.PushPrefs) {
+    val p = prefs?.let(change) ?: return
+    prefs = p
+    scope.launch {
+      try { prefs = Api.setPushPrefs(p) } catch (e: Throwable) { app.show(AppError.from(e).description) }
+    }
+  }
+  UnposedSheet(onDismiss) {
+    Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+      SheetTitle(
+        "Bildirimler",
+        if (allowed) "Bildirimde kimin yazdığı ya da ne yazdığı görünmez; uygulamayı açınca görürsün."
+        else "Yeni mesaj, beğeni ve eşleşmeden haberin olsun. Bildirimde isim ve içerik görünmez.",
+      )
+      when {
+        allowed -> Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Palette.ink)) {
+          PrefRow("Yeni mesaj", prefs?.messages) { toggle { it.copy(messages = !it.messages) } }
+          Divider()
+          PrefRow("Beğeni", prefs?.likes) { toggle { it.copy(likes = !it.likes) } }
+          Divider()
+          PrefRow("Eşleşme", prefs?.matches) { toggle { it.copy(matches = !it.matches) } }
+        }
+        // İzin kalıcı reddedildiyse sistem penceresi çıkmaz: uygulamanın bildirim ayarları açılır.
+        asked || android.os.Build.VERSION.SDK_INT < 33 -> PillButton("Ayarlar'dan bildirimleri aç", Modifier.fillMaxWidth(), PillKind.Accent) {
+          context.startActivity(Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, context.packageName))
+          onDismiss()
+        }
+        else -> PillButton("Bildirimleri aç", Modifier.fillMaxWidth(), PillKind.Accent) { launcher.launch(android.Manifest.permission.POST_NOTIFICATIONS) }
+      }
+    }
+  }
+}
+
+@Composable
+private fun PrefRow(title: String, on: Boolean?, onClick: () -> Unit) {
+  Row(
+    Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable(enabled = on != null, onClick = onClick).padding(horizontal = 16.dp),
+    verticalAlignment = Alignment.CenterVertically,
+  ) {
+    Text(title, style = Typo.body(16f), color = Palette.paper, modifier = Modifier.weight(1f))
+    Text(on?.let { if (it) "Açık" else "Kapalı" } ?: "", style = Typo.body(15f), color = Palette.muted)
+  }
+}

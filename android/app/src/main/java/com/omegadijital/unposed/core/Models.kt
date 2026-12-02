@@ -230,6 +230,10 @@ data class SendResult(
 @Serializable
 data class PurchaseResult(val credits: Int, val state: AppState)
 
+/** Bildirim tercihleri (my_push_prefs / set_push_prefs). */
+@Serializable
+data class PushPrefs(val messages: Boolean = true, val likes: Boolean = true, val matches: Boolean = true)
+
 @Serializable
 data class BlockedUser(@SerialName("user_id") val userId: String, @SerialName("display_name") val displayName: String)
 
