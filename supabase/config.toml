@@ -374,8 +374,8 @@ authorization_url_path = "/oauth/consent"
 allow_dynamic_registration = false
 
 [edge_runtime]
-# Henüz Edge Function yok; ilk fonksiyonla açılır.
-enabled = false
+# persona-desk, revenuecat-webhook, apple-revoke, purge-media.
+enabled = true
 # Supported request policies: `oneshot`, `per_worker`.
 # `per_worker` (default) — enables hot reload during local development.
 # `oneshot` — fallback mode if hot reload causes issues (e.g. in large repos or with symlinks).
@@ -416,3 +416,11 @@ enabled = true
 # declarative_schema_path = "./database"
 # JSON string passed through to pg-delta SQL formatting.
 # format_options = "{\"keywordCase\":\"upper\",\"indent\":2,\"maxWidth\":80,\"commaStyle\":\"trailing\"}"
+
+# RevenueCat kullanıcı oturumuyla değil, kendi Authorization başlığıyla gelir (fonksiyon içinde doğrulanır).
+[functions.revenuecat-webhook]
+verify_jwt = false
+
+# Servis anahtarıyla gelir; fonksiyon içinde ayrıca doğrulanır.
+[functions.purge-media]
+verify_jwt = false
