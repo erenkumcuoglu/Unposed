@@ -11,3 +11,8 @@ googleWebClientId=
 
 # RevenueCat → Project → API keys → Google Play uygulamasının herkese açık SDK anahtarı (goog_ ile başlar).
 revenueCatApiKey=
+
+# Kullanım analitiği: CMS'in omega-analytics Supabase projesi → Project Settings → API → "Project URL" ve "Publishable key".
+# Herkese açık anahtardır (uygulamaya gömülür). Boşken analitik kapalıdır.
+analyticsUrl=
+analyticsKey=

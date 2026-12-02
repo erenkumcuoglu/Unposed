@@ -61,11 +61,21 @@ android {
         "String", "SUPABASE_ANON_KEY",
         "\"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZS1kZW1vIiwicm9sZSI6ImFub24iLCJleHAiOjE5ODM4MTI5OTZ9.CRXP1A7WOeoJeXxjNni43kdQwgnWNReilDMblYTn_I0\""
       )
+      // Kullanım analitiği: yerel CMS yığını (cms klasöründe supabase start, port 55321), aynı demo anahtar.
+      // Çalışmıyorsa olaylar cihazda kuyrukta bekler. Olaylar env "dev" ile gider.
+      buildConfigField("String", "ANALYTICS_URL", quoted((findProperty("unposed.analyticsDebugUrl") as String?) ?: "http://10.0.2.2:55321"))
+      buildConfigField(
+        "String", "ANALYTICS_KEY",
+        "\"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZS1kZW1vIiwicm9sZSI6ImFub24iLCJleHAiOjE5ODM4MTI5OTZ9.CRXP1A7WOeoJeXxjNni43kdQwgnWNReilDMblYTn_I0\""
+      )
     }
     release {
       // Bulut proje adresi ve anahtarı release.properties'ten; boşken uygulama "Sunucu ayarı eksik" der.
       buildConfigField("String", "SUPABASE_URL", quoted(secret("supabaseUrl")))
       buildConfigField("String", "SUPABASE_ANON_KEY", quoted(secret("supabaseAnonKey")))
+      // CMS (omega-analytics) adresi ve Publishable anahtarı; boşken analitik kapalıdır.
+      buildConfigField("String", "ANALYTICS_URL", quoted(secret("analyticsUrl")))
+      buildConfigField("String", "ANALYTICS_KEY", quoted(secret("analyticsKey")))
       signingConfigs.findByName("release")?.let { signingConfig = it }
       isMinifyEnabled = true
       proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
@@ -97,6 +107,7 @@ dependencies {
   implementation("androidx.core:core-ktx:1.16.0")
   implementation("androidx.activity:activity-compose:1.10.1")
   implementation("androidx.lifecycle:lifecycle-runtime-compose:2.8.7")
+  implementation("androidx.lifecycle:lifecycle-process:2.8.7")
   implementation("androidx.core:core-splashscreen:1.0.1")
   implementation("androidx.biometric:biometric:1.1.0")
   implementation("androidx.fragment:fragment-ktx:1.8.6")

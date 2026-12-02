@@ -38,6 +38,11 @@ object Store {
     if (!configured || started) return
     Purchases.configure(PurchasesConfiguration.Builder(context.applicationContext, BuildConfig.REVENUECAT_API_KEY).build())
     started = true
+    // Analitik için Play vitrin ülkesi (ülke yalnızca buradan gelir; IP kullanılmaz).
+    Purchases.sharedInstance.getStorefrontCountryCode(object : com.revenuecat.purchases.interfaces.GetStorefrontCallback {
+      override fun onReceived(storefrontCountryCode: String) = Analytics.setStorefront(storefrontCountryCode)
+      override fun onError(error: com.revenuecat.purchases.PurchasesError) {}
+    })
   }
 
   /** Oturum açılınca satın almaları bu kullanıcıya bağlar. */
@@ -64,6 +69,10 @@ object Store {
       emptyMap()
     }
   }
+
+  /** Analitik için ürünün mağaza fiyatı (ör. 119.99) ve para birimi (TRY); bilinmiyorsa null. */
+  fun priceInfo(productId: String): Pair<Double, String>? =
+    products[productId]?.price?.let { it.amountMicros / 1_000_000.0 to it.currencyCode }
 
   suspend fun purchase(activity: Activity, productId: String): Outcome {
     if (!started) return Outcome.Failed("Kredi satışı mağaza bağlantısından sonra açılacak.")

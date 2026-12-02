@@ -99,6 +99,8 @@ fun PaywallScreen(context: PaywallContext) {
   LaunchedEffect(packs.map { it.productId }) { storePrices = com.omegadijital.unposed.core.Store.prices(packs.map { it.productId }) }
   val pack: CreditPack? = packs.firstOrNull { it.productId == selected } ?: packs.firstOrNull { it.featured } ?: packs.firstOrNull()
 
+  val placement = context.name.lowercase()
+  LaunchedEffect(Unit) { com.omegadijital.unposed.core.Analytics.track("paywall_viewed", mapOf("placement" to placement, "variant" to "a")) }
   fun close() { app.paywall = null }
   fun next() { page = (page + 1) % slides.size }
   BackHandler { close() }
@@ -160,12 +162,15 @@ fun PaywallScreen(context: PaywallContext) {
       enabled = pack != null, busy = busy,
     ) {
       val p = pack ?: return@PillButton
+      com.omegadijital.unposed.core.Analytics.track("purchase_started", mapOf("product_id" to p.productId, "placement" to placement))
       if (devMode) {
         busy = true
         scope.launch {
           try {
             val r = Api.devPurchase(p.productId)
             app.apply(r.state)
+            // Yerel deneme: ödeme alınmaz, fiyat 0 (yalnız env "dev").
+            com.omegadijital.unposed.core.Analytics.track("purchase_completed", mapOf("product_id" to p.productId, "price" to 0.0, "currency" to "TRY", "is_trial" to false))
             app.paywall = null
             app.celebration = r.credits
           } catch (e: Throwable) { app.show(AppError.from(e).description) }
@@ -182,6 +187,11 @@ fun PaywallScreen(context: PaywallContext) {
         val before = app.state?.balance ?: 0
         when (val r = com.omegadijital.unposed.core.Store.purchase(activity, p.productId)) {
           com.omegadijital.unposed.core.Store.Outcome.Purchased -> {
+            val price = com.omegadijital.unposed.core.Store.priceInfo(p.productId)
+            com.omegadijital.unposed.core.Analytics.track(
+              "purchase_completed",
+              mapOf("product_id" to p.productId, "price" to price?.first, "currency" to price?.second, "is_trial" to false),
+            )
             // Krediyi sunucu yazar (RevenueCat webhook); bakiye artana kadar kısa aralıklarla tazelenir.
             var added = 0
             repeat(10) {

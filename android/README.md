@@ -31,7 +31,7 @@ Emülatör Mac'e `10.0.2.2` adresinden ulaşır; hata ayıklama derlemesi `http:
 ## Yayın derlemesi (Google Play)
 Paket kimliği `com.omegadijital.unposed` (kalıcı). Hedef API 36 (Android 16; Play'in 31 Ağustos 2026'dan beri şartı), sürüm 1.0.0 (versionCode 1). Yerel kütüphanelerin hepsi 16 KB hizalı.
 
-1. `release.properties.example` dosyasını `release.properties` adıyla kopyala ve doldur: bulut Supabase adresi ve anahtarı, Google web istemci kimliği, RevenueCat Google Play anahtarı. Dosya git'e girmez. Aynı değerler `-Punposed.<ad>=…` ile de verilebilir.
+1. `release.properties.example` dosyasını `release.properties` adıyla kopyala ve doldur: bulut Supabase adresi ve anahtarı, Google web istemci kimliği, RevenueCat Google Play anahtarı, CMS (omega-analytics) adresi ve Publishable anahtarı. Dosya git'e girmez. Aynı değerler `-Punposed.<ad>=…` ile de verilebilir.
 2. `keystore.properties.example` dosyasını `keystore.properties` adıyla kopyala ve yükleme anahtarının yolunu ve parolalarını yaz. Dosya yoksa paket imzasız çıkar.
 3. Derle:
    ```bash
@@ -42,6 +42,8 @@ Paket kimliği `com.omegadijital.unposed` (kalıcı). Hedef API 36 (Android 16; 
 Boş kalan her değer uygulamada anlaşılır bir mesaj verir: sunucu adresi yoksa "Sunucu ayarı eksik", Google kimliği yoksa "Google ile giriş henüz yapılandırılmadı", RevenueCat anahtarı yoksa "Kredi satışı mağaza bağlantısından sonra açılacak". Geliştirici girişi ve deneme satın alması yayın derlemesinde yoktur.
 
 Giriş: Google, Credential Manager ile alınan kimlik belirteciyle Supabase'e girer. Apple, Supabase'in web akışıyla girer; dönüş adresi `unposed://auth-callback` (Supabase → Auth → URL Configuration → Redirect URLs listesinde olmalı). Kredi: RevenueCat (Play Billing 8.0.0); krediyi sunucu yazar (RevenueCat webhook), uygulama satın almadan sonra bakiyeyi tazeler. Hukuk bağlantıları ve destek adresi tek yerde: `core/Links.kt`.
+
+Kullanım analitiği: `core/Analytics.kt`, stüdyo CMS'ine (`cms/docs/ingest-sozlesmesi.md`) iOS `OmegaAnalytics` paketiyle aynı kurallarla gönderir: kurulum başına rastgele kimlik, reklam kimliği/IP/cihaz modeli yok, kalıcı kuyruk (en çok 1.000 olay, 7 gün), 100'lük paket; 400/413/422'de paket atılır ve `client_dropped` ile bildirilir, ağ hatası/5xx/401/403/404/408/429'da üstel bekleme ile yeniden denenir. Hata ayıklama derlemesi yerel CMS'e (`http://10.0.2.2:55321`, `env: dev`) gönderir; başka adres için `-Punposed.analyticsDebugUrl=…`. Yayın derlemesinde adres ya da anahtar boşsa analitik kapalıdır. Olaylar: `app_first_opened`, `app_opened {source}`, `user_identified`, `onboarding_step_completed {step, step_name}` (1 intro, 2 sign_in, 3 profile, 4 app_lock, 5 city), `onboarding_completed {duration_sec}`, `paywall_viewed {placement, variant}`, `purchase_started`, `purchase_completed {product_id, price, currency, is_trial}`, `core_action_completed {action: photo_posted}`, `share_tapped {content_type: invite}`. Ülke Play vitrininden (RevenueCat), alfa-3 (`TUR`).
 
 ## Geçici olanlar
 - **Geliştirici girişi** (`SignInScreen.kt`, `BuildConfig.DEBUG`): yerel Supabase'te anonim oturum. Google girişi bağlanınca silinir.

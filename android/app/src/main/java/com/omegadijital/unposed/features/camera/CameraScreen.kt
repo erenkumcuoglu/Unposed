@@ -182,6 +182,8 @@ fun CameraScreen(onClose: () -> Unit, chatSend: (suspend (FramePipeline.Output) 
       }
       state.activePhoto?.let { p -> MediaStore.store(s.preview, p.path); MediaStore.store(s.thumbBitmap, p.thumbPath) }
       app.apply(state)
+      // Ürünün ana eylemi (app-profile.yaml → metrics.core_action: anlık fotoğraf yayınlandı).
+      com.omegadijital.unposed.core.Analytics.track("core_action_completed", mapOf("action" to "photo_posted"))
       onClose()
       val reward = state.balance - before
       app.show(if (reward > 0) "Karen yayında. Davet ödülü: sana ve arkadaşına $reward kredi." else "Karen yayında. 24 saat boyunca akışta.")

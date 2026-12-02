@@ -32,9 +32,10 @@ object Api {
 
   suspend fun myState(): AppState = rpc("my_state")
 
-  suspend fun completeOnboarding(name: String, birthYear: Int, gender: Gender, inviteCode: String?): AppState =
+  /** birthDate: "yyyy-MM-dd" (d28). */
+  suspend fun completeOnboarding(name: String, birthDate: String, gender: Gender, inviteCode: String?): AppState =
     rpc("complete_onboarding", buildJsonObject {
-      put("p_name", name); put("p_birth_year", birthYear); put("p_gender", gender.raw); put("p_invite_code", inviteCode)
+      put("p_name", name); put("p_birth_date", birthDate); put("p_gender", gender.raw); put("p_invite_code", inviteCode)
     })
 
   /** Konumsuz kayıtta ev şehri; yalnız ev şehri boşken bir kez (karar d27). */

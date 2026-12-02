@@ -224,6 +224,7 @@ fun InviteSheet(onDismiss: () -> Unit) {
           )
         }
         PillButton("Bağlantıyı paylaş", Modifier.fillMaxWidth(), PillKind.Accent) {
+          com.omegadijital.unposed.core.Analytics.track("share_tapped", mapOf("content_type" to "invite"))
           val send = Intent(Intent.ACTION_SEND).apply {
             type = "text/plain"
             putExtra(Intent.EXTRA_TEXT, "Unposed'da poz yok. Bağlantımla gel, ikimize de $reward kredi. $url")

@@ -40,37 +40,44 @@ import com.omegadijital.unposed.design.Segmented
 import com.omegadijital.unposed.design.Typo
 import com.omegadijital.unposed.design.UnposedTextField
 import kotlinx.coroutines.launch
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.width
 import java.time.ZoneId
 import java.time.ZonedDateTime
 
-/** Kayıt: ad, doğum yılı (18+), cinsiyet, isteğe bağlı davet kodu. Kurallar sunucuda da denetlenir (complete_onboarding). */
+/** Kayıt: ad, doğum tarihi (gün/ay/yıl; tam yaş 18+, d28), cinsiyet, isteğe bağlı davet kodu. Kurallar sunucuda da denetlenir (complete_onboarding). */
 @Composable
 fun SetupScreen() {
   val app = LocalApp.current
   val scope = rememberCoroutineScope()
   val focus = LocalFocusManager.current
   var name by remember { mutableStateOf("") }
+  var day by remember { mutableStateOf("") }
+  var month by remember { mutableStateOf("") }
   var year by remember { mutableStateOf("") }
+  val monthFocus = remember { FocusRequester() }
+  val yearFocus = remember { FocusRequester() }
   var gender by remember { mutableStateOf<Gender?>(null) }
   var showInvite by remember { mutableStateOf(false) }
   var invite by remember { mutableStateOf("") }
   var error by remember { mutableStateOf("") }
   var busy by remember { mutableStateOf(false) }
   val inviteFocus = remember { FocusRequester() }
-  val thisYear = ZonedDateTime.now(ZoneId.of("Europe/Istanbul")).year
+  // Yaş İstanbul gününe göre (sunucu da öyle hesaplar).
+  val today = ZonedDateTime.now(ZoneId.of("Europe/Istanbul")).toLocalDate()
 
   fun submit() {
     val n = name.trim()
     if (n.isEmpty()) { error = "Adını yaz; profilinde bu görünecek."; return }
-    val y = year.toIntOrNull()
-    if (y == null || y <= 1920 || y > thisYear) { error = "Doğum yılını dört haneli yaz, örneğin 2001."; return }
-    if (thisYear - y < 18) { error = "Unposed yalnızca 18 yaş ve üzeri içindir."; return }
+    val birth = if (year.length == 4) runCatching { java.time.LocalDate.of(year.toInt(), month.toInt(), day.toInt()) }.getOrNull() else null
+    if (birth == null || birth.year < 1920 || birth.isAfter(today)) { error = "Doğum tarihini gün, ay ve yıl olarak yaz; örneğin 07 03 2001."; return }
+    if (java.time.Period.between(birth, today).years < 18) { error = "Unposed yalnızca 18 yaş ve üzeri içindir."; return }
     val g = gender ?: run { error = "Cinsiyet seçeneklerinden birine dokun."; return }
     error = ""; busy = true; focus.clearFocus()
     scope.launch {
       try {
         val code = invite.trim()
-        app.apply(Api.completeOnboarding(n, y, g, code.ifEmpty { null }))
+        app.apply(Api.completeOnboarding(n, birth.toString(), g, code.ifEmpty { null }))
       } catch (e: Throwable) {
         error = AppError.from(e).description ?: ""
       }
@@ -88,11 +95,26 @@ fun SetupScreen() {
       FieldLabel("Adın") {
         UnposedTextField(name, { name = it.take(34); error = "" }, "Zeynep")
       }
-      FieldLabel("Doğum yılın") {
-        UnposedTextField(
-          year, { v -> year = v.filter(Char::isDigit).take(4); error = "" }, "2001",
-          keyboard = KeyboardType.Number, imeAction = ImeAction.Done, onIme = { focus.clearFocus() },
-        )
+      FieldLabel("Doğum tarihin") {
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+          // Gün ve ay iki hane dolunca sonraki alana geçer (iOS ile aynı).
+          Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            UnposedTextField(
+              day, { v -> day = v.filter(Char::isDigit).take(2); error = ""; if (day.length == 2) monthFocus.requestFocus() }, "Gün",
+              modifier = Modifier.width(88.dp), keyboard = KeyboardType.Number, onIme = { monthFocus.requestFocus() },
+            )
+            UnposedTextField(
+              month, { v -> month = v.filter(Char::isDigit).take(2); error = ""; if (month.length == 2) yearFocus.requestFocus() }, "Ay",
+              modifier = Modifier.width(88.dp).focusRequester(monthFocus), keyboard = KeyboardType.Number, onIme = { yearFocus.requestFocus() },
+            )
+            UnposedTextField(
+              year, { v -> year = v.filter(Char::isDigit).take(4); error = "" }, "Yıl",
+              modifier = Modifier.weight(1f).focusRequester(yearFocus), keyboard = KeyboardType.Number,
+              imeAction = ImeAction.Done, onIme = { focus.clearFocus() },
+            )
+          }
+          Text("Profilinde yalnızca yaşın görünür.", style = Typo.body(13f), color = Palette.muted)
+        }
       }
       FieldLabel("Cinsiyetin") {
         Segmented(Gender.entries, gender, { it.label }) { gender = it; error = "" }

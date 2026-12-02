@@ -45,7 +45,12 @@ class AppModel(context: Context) {
   /** Kayıt yarım kaldıysa yeni açılışta oturum atılır ve tanıtım baştan gösterilir. */
   private var restartingOnboarding = false
 
-  var phase by mutableStateOf(Phase.Loading)
+  private var phaseState by mutableStateOf(Phase.Loading)
+  /** Ekran akışı. Kayıt adımlarının analitiği geçişlerden çıkarılır (OnboardingAnalytics). */
+  var phase: Phase
+    get() = phaseState
+    set(value) { val old = phaseState; phaseState = value; if (old != value) onboarding.transition(old, value) }
+  private val onboarding = com.omegadijital.unposed.core.OnboardingAnalytics(context.applicationContext)
   var state by mutableStateOf<AppState?>(null)
   var toast by mutableStateOf<Toast?>(null)
   var cameraOpen by mutableStateOf(false)
@@ -107,7 +112,10 @@ class AppModel(context: Context) {
   fun apply(s: AppState) {
     state = s
     MediaStore.ownerPrefix = s.profile?.let { it.id.lowercase() + "/" }
-    s.profile?.let { p -> scope.launch { com.omegadijital.unposed.core.Store.identify(p.id.lowercase()) } }
+    s.profile?.let { p ->
+      scope.launch { com.omegadijital.unposed.core.Store.identify(p.id.lowercase()) }
+      com.omegadijital.unposed.core.Analytics.identify(p.id.lowercase())
+    }
     revision += 1
     val p = s.profile ?: run { phase = Phase.Setup; return }
     if (!lock.asked && lock.available) { phase = Phase.AppLockOffer; return }
@@ -121,6 +129,7 @@ class AppModel(context: Context) {
 
   suspend fun signOut() {
     com.omegadijital.unposed.core.Store.reset()
+    com.omegadijital.unposed.core.Analytics.reset()
     runCatching { Backend.client.auth.signOut() }
     state = null
     phase = Phase.SignIn
