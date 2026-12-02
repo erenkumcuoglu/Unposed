@@ -424,3 +424,15 @@ verify_jwt = false
 # Servis anahtarıyla gelir; fonksiyon içinde ayrıca doğrulanır.
 [functions.purge-media]
 verify_jwt = false
+
+# Web sitesindeki formlar: herkese açık; hız sınırı ve doğrulama sunucuda (submit_web_form).
+[functions.web-form]
+verify_jwt = false
+
+# Gece özeti: servis anahtarıyla gelir; fonksiyon içinde ayrıca doğrulanır.
+[functions.kpi-nightly]
+verify_jwt = false
+
+# Bildirim gönderimi: servis anahtarıyla gelir; fonksiyon içinde ayrıca doğrulanır.
+[functions.push-send]
+verify_jwt = false

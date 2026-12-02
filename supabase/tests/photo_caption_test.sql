@@ -15,10 +15,10 @@ insert into storage.objects (bucket_id, name) values
 
 set local role authenticated;
 select pg_temp.login('22222222-2222-4222-8222-222222222222');
-select public.complete_onboarding('B', 1999, 'e');
+select public.complete_onboarding('B', '1999-01-01', 'e');
 select public.set_location(41.01, 28.98, 'İstanbul');
 select pg_temp.login('11111111-1111-4111-8111-111111111111');
-select public.complete_onboarding('A', 2000, 'k');
+select public.complete_onboarding('A', '2000-01-01', 'k');
 select public.set_location(41.01, 28.98, 'İstanbul');
 select public.create_photo('aaaaaaaa-0000-4000-8000-000000000001');
 

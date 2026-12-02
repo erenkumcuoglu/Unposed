@@ -3,6 +3,10 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 select plan(22);
+-- Yerel veritabanındaki başka verilerden bağımsız (işlem sonunda geri alınır).
+delete from private.report_evidence; delete from public.reports; delete from private.web_requests;
+delete from private.moderation_actions; delete from private.moderation_identities; delete from private.appeals;
+delete from private.store_refunds; delete from private.banned_identities; delete from private.moderation_archive;
 
 insert into auth.users (id, aud, role, email) values
   ('11111111-1111-4111-8111-111111111111', 'authenticated', 'authenticated', 'a@test.local'),
@@ -19,10 +23,10 @@ insert into storage.objects (bucket_id, name) values
 
 set local role authenticated;
 select pg_temp.login('11111111-1111-4111-8111-111111111111');
-select public.complete_onboarding('A', 2000, 'k');
+select public.complete_onboarding('A', '2000-01-01', 'k');
 select public.set_location(41.01, 28.98, null);
 select pg_temp.login('22222222-2222-4222-8222-222222222222');
-select public.complete_onboarding('B', 1999, 'e');
+select public.complete_onboarding('B', '1999-01-01', 'e');
 select public.set_location(41.01, 28.98, null);
 select public.create_photo('bbbbbbbb-0000-4000-8000-000000000001');
 reset role;
@@ -102,7 +106,7 @@ reset role;
 insert into auth.users (id, aud, role, email) values ('55555555-5555-4555-8555-555555555555', 'authenticated', 'authenticated', 'e@test.local');
 set local role authenticated;
 select pg_temp.login('55555555-5555-4555-8555-555555555555');
-select public.complete_onboarding('E', 2000, 'k');
+select public.complete_onboarding('E', '2000-01-01', 'k');
 select throws_ok($$ select public.set_home_city(9999) $$, 'invalid_city', 'Listede olmayan il reddedilir');
 select is((public.set_home_city(6))->'profile'->'home_city'->>'id', '6', 'Konumsuz kullanıcı ilini kayıtta seçer');
 

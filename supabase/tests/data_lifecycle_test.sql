@@ -3,6 +3,10 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 select plan(10);
+-- Yerel veritabanındaki başka verilerden bağımsız (işlem sonunda geri alınır).
+delete from private.report_evidence; delete from public.reports; delete from private.web_requests;
+delete from private.moderation_actions; delete from private.moderation_identities; delete from private.appeals;
+delete from private.store_refunds; delete from private.banned_identities; delete from private.moderation_archive;
 
 insert into auth.users (id, aud, role, email) values
   ('11111111-1111-4111-8111-111111111111', 'authenticated', 'authenticated', 'a@test.local'),
@@ -22,11 +26,11 @@ insert into storage.objects (bucket_id, name) values
 
 set local role authenticated;
 select pg_temp.login('11111111-1111-4111-8111-111111111111');
-select public.complete_onboarding('A', 2000, 'k');
+select public.complete_onboarding('A', '2000-01-01', 'k');
 select public.set_location(41.01, 28.98, 'İstanbul');
 select public.create_photo('aaaaaaaa-0000-4000-8000-000000000001');
 select pg_temp.login('22222222-2222-4222-8222-222222222222');
-select public.complete_onboarding('B', 1999, 'e');
+select public.complete_onboarding('B', '1999-01-01', 'e');
 select public.set_location(41.01, 28.98, 'İstanbul');
 select public.create_photo('bbbbbbbb-0000-4000-8000-000000000001');
 -- B, A'nın karesini raporlar (bekletme)
@@ -62,7 +66,7 @@ select is((select count(*)::int from private.media_purge_queue where path like '
 -- C banlanır ve hesabını siler; aynı Apple kimliğiyle D kayıt olamaz
 set local role authenticated;
 select pg_temp.login('33333333-3333-4333-8333-333333333333');
-select public.complete_onboarding('C', 1995, 'e');
+select public.complete_onboarding('C', '1995-01-01', 'e');
 reset role;
 update public.profiles set status = 'banned' where id = '33333333-3333-4333-8333-333333333333';
 set local role authenticated;
@@ -73,7 +77,7 @@ insert into auth.identities (provider_id, user_id, identity_data, provider) valu
   ('apple-sub-1', '44444444-4444-4444-8444-444444444444', '{}', 'apple');
 set local role authenticated;
 select pg_temp.login('44444444-4444-4444-8444-444444444444');
-select throws_ok($$ select public.complete_onboarding('D', 1995, 'e') $$, 'account_banned', 'Banlı Apple kimliğiyle yeniden kayıt olmaz');
+select throws_ok($$ select public.complete_onboarding('D', '1995-01-01', 'e') $$, 'account_banned', 'Banlı Apple kimliğiyle yeniden kayıt olmaz');
 select throws_ok($$ select public.media_purge_batch() $$, '42501', NULL, 'Silme listesi istemciye kapalı');
 
 select * from finish();

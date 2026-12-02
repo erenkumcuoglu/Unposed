@@ -483,6 +483,53 @@ async function handle(mod: Mod, b: Body): Promise<unknown> {
       requireAdmin(mod)
       return studio(await rpc('persona_save_variant', { p_persona: uuid(b.persona_id), p_mod: m, p_inputs: b.inputs, p_prompt: str(b.prompt) }))
 
+    // ── Moderasyon (CMS Moderasyon sekmesi; Eren 2026-12-02). Moderatör ve üstü (izleyici moderator()'da 403);
+    // her işlem moderatörün kimliği (m) ve adıyla (mod.label) kaydedilir. İşlem türü gövdede action_kind.
+    case 'mod_reports': {
+      const status = ['open', 'actioned', 'dismissed'].includes(b.status as string) ? b.status : 'open'
+      const list = await rpc<{ evidence: { media_paths: string[] }[] }[]>('mod_reports', {
+        p_status: status, p_limit: Math.min(Math.max(Number(b.limit) || 50, 1), 200),
+        p_before: typeof b.before === 'string' ? b.before : null,
+      })
+      const urls = await sign('photos', list.flatMap((r) => r.evidence.flatMap((e) => e.media_paths)))
+      return list.map((r) => ({
+        ...r,
+        evidence: r.evidence.map((e) => ({ ...e, media_urls: e.media_paths.map((p) => urls[p] ?? null) })),
+      }))
+    }
+    case 'mod_user_history':
+      return rpc('mod_user_history', { p_user: uuid(b.user_id) })
+    case 'mod_flagged':
+      return rpc('mod_flagged')
+    case 'mod_act': {
+      const kinds = ['dismiss', 'remove_content', 'warn', 'suspend', 'ban', 'reinstate']
+      const action = kinds.includes(b.action_kind as string) ? b.action_kind : null
+      if (!action) throw new HttpError(400, 'invalid_action')
+      return rpc('mod_act', {
+        p_action: action, p_report: b.report_id ? uuid(b.report_id) : null, p_user: b.user_id ? uuid(b.user_id) : null,
+        p_note: str(b.note), p_mod: m, p_mod_label: mod.label, p_reset_credits: b.reset_credits === true,
+      })
+    }
+    case 'mod_appeals': {
+      const status = ['open', 'accepted', 'rejected'].includes(b.status as string) ? b.status : 'open'
+      return rpc('mod_appeals', { p_status: status, p_limit: 100 })
+    }
+    case 'mod_decide_appeal':
+      if (!Number.isInteger(b.appeal_id)) throw new HttpError(400, 'bad_request')
+      return rpc('mod_decide_appeal', { p_appeal: b.appeal_id, p_accept: b.accept === true, p_response: str(b.response), p_mod: m })
+    case 'mod_stats':
+      return rpc('mod_stats', { p_days: Math.min(Math.max(Number(b.days) || 30, 1), 400) })
+    case 'mod_web_requests': {
+      const status = ['open', 'in_progress', 'done', 'rejected'].includes(b.status as string) ? b.status : 'open'
+      const kind = ['kvkk', 'delete_account', 'appeal'].includes(b.kind as string) ? b.kind : null
+      return rpc('mod_web_requests', { p_status: status, p_kind: kind, p_limit: 200 })
+    }
+    case 'mod_handle_web_request': {
+      if (!Number.isInteger(b.request_id)) throw new HttpError(400, 'bad_request')
+      const status = ['open', 'in_progress', 'done', 'rejected'].includes(b.status as string) ? b.status : null
+      if (!status) throw new HttpError(400, 'invalid_status')
+      return rpc('mod_handle_web_request', { p_id: b.request_id, p_status: status, p_note: str(b.note), p_mod: m })
+    }
     // CMS Kullanıcılar raporu (karar günlüğü 2026-11-28): izleyici zaten panel_persona_access'te reddedilir.
     case 'users': {
       const pick = <T extends string>(v: unknown, ok: readonly T[]) => (ok.includes(v as T) ? (v as T) : null)

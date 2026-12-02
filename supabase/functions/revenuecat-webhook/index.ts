@@ -9,7 +9,9 @@
 // - Her olay store_events'e yazılır (event.id tekil: aynı olay iki kez işlenmez).
 // - INITIAL_PURCHASE ve NON_RENEWING_PURCHASE (tüketilebilir paket) → grant_purchase_from_store.
 //   Kredi defteri işlem kimliğine göre tekil: RevenueCat aynı satın almayı yeniden gönderse de kredi bir kez yazılır.
-// - CANCELLATION (iade) ve diğerleri: yalnızca kayıt. İadede krediyi geri alma kararı Eren'de (docs/release).
+// - CANCELLATION (tüketilebilir pakette iade) → revoke_purchase_from_store: iade edilen kredi kadar düşülür, bakiye eksiye
+//   inmez; aynı kullanıcının ikinci iadesinde hesap askıya alınır ve moderatör kuyruğuna düşer (Eren 2026-12-02).
+// - Diğer olaylar: yalnızca kayıt.
 // - Hata olursa 500 döner; RevenueCat yeniden dener, işlem tekil olduğu için çift yazma olmaz.
 //
 // Ortam: REVENUECAT_WEBHOOK_AUTH. SUPABASE_URL ve SUPABASE_SERVICE_ROLE_KEY Supabase tarafından sağlanır.
@@ -18,6 +20,7 @@ import { createClient } from 'npm:@supabase/supabase-js@2.49.4'
 
 const AUTH = Deno.env.get('REVENUECAT_WEBHOOK_AUTH') ?? ''
 const GRANT = new Set(['INITIAL_PURCHASE', 'NON_RENEWING_PURCHASE'])
+const REFUND = new Set(['CANCELLATION'])
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
 const json = (status: number, body: unknown) =>
@@ -67,6 +70,17 @@ Deno.serve(async (req) => {
       p_user: userId,
       p_product: event.product_id,
       p_transaction: event.transaction_id ?? event.id,
+    })
+    if (error) {
+      await db.from('store_events').update({ error: error.message }).eq('id', event.id)
+      return json(500, { error: error.message })
+    }
+  }
+
+  if (REFUND.has(event.type) && userId) {
+    const { error } = await db.rpc('revoke_purchase_from_store', {
+      p_user: userId,
+      p_transaction: event.transaction_id ?? event.original_transaction_id ?? event.id,
     })
     if (error) {
       await db.from('store_events').update({ error: error.message }).eq('id', event.id)
