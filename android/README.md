@@ -29,7 +29,7 @@ SDK `~/Library/Android/sdk` altında: platform-tools, platforms;android-35, buil
 Emülatör Mac'e `10.0.2.2` adresinden ulaşır; hata ayıklama derlemesi `http://10.0.2.2:54321`'e bağlanır. Gerçek telefonda denemek için `app/build.gradle.kts` içindeki `SUPABASE_URL`'yi Mac'in yerel ağ adresiyle değiştir.
 
 ## Yayın derlemesi (Google Play)
-Paket kimliği `com.omegadijital.unposed` (kalıcı). Hedef API 36 (Android 16; Play'in 31 Ağustos 2026'dan beri şartı), sürüm 1.0.0 (versionCode 1). Yerel kütüphanelerin hepsi 16 KB hizalı.
+Paket kimliği (applicationId) `social.revolutions.unposed`, iOS paket kimliğiyle aynı (2026-12-03); Play'e yüklendikten sonra değişmez. Google Cloud'daki Android OAuth istemcisi, Firebase'deki Android uygulaması ve RevenueCat'teki Play uygulaması bu kimlikle açılır. Kod içindeki Kotlin paket adı (`namespace`) `com.omegadijital.unposed` olarak kaldı; mağazada görünmez. Hata ayıklama derlemesi de aynı kimliği kullanır (`applicationIdSuffix` yok), yani tek `google-services.json` iki derlemeye de uyar. Hedef API 36 (Android 16; Play'in 31 Ağustos 2026'dan beri şartı), sürüm 1.0.0 (versionCode 1). Yerel kütüphanelerin hepsi 16 KB hizalı.
 
 1. `release.properties.example` dosyasını `release.properties` adıyla kopyala ve doldur: bulut Supabase adresi ve anahtarı, Google web istemci kimliği, RevenueCat Google Play anahtarı, CMS (omega-analytics) adresi ve Publishable anahtarı. Dosya git'e girmez. Aynı değerler `-Punposed.<ad>=…` ile de verilebilir.
 2. `keystore.properties.example` dosyasını `keystore.properties` adıyla kopyala ve yükleme anahtarının yolunu ve parolalarını yaz. Dosya yoksa paket imzasız çıkar.

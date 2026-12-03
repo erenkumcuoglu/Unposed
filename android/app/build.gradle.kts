@@ -32,7 +32,8 @@ android {
 
   defaultConfig {
     // Paket kimliği kalıcı (Eren, 2 Aralık 2026). Play'de ilk yüklemeyle kilitlenir.
-    applicationId = "com.omegadijital.unposed"
+    // Mağaza kimliği iOS ile aynı (Eren kararı 2026-12-03). Kod paket adı (namespace) com.omegadijital.unposed kalır.
+    applicationId = "social.revolutions.unposed"
     minSdk = 26
     targetSdk = 36
     versionCode = 1
