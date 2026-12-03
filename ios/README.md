@@ -18,7 +18,7 @@ Sunucu kuralları testi: `supabase test db`
 - **Geliştirici girişi** (`SignInView.swift`, `#if DEBUG`): yerel Supabase'te anonim oturum. Apple ve Google girişi bağlanınca silinir. Bulut projede anonim giriş kapalı kalmalı.
 - **Simülatör örnek karesi** (`FramePipeline.swift`, `#if targetEnvironment(simulator)`): simülatörde kamera olmadığı için. Gerçek cihazda hiç derlenmez.
 - **Tohum kişiler** (`supabase/seed.sql`): prototipteki örnek kişiler; Zeynep, Elif Naz ve Deniz yeni paylaşılan her kareyi beğenir (yalnızca yerel tetikleyici), böylece eşleşme denenebilir.
-- **Paket kimliği** `com.omegadijital.unposed` geçici; Apple kuruluş hesabıyla kesinleşir.
+- **Paket kimliği** yayında `social.revolutions.unposed` (Revolution ekibi H742FD54V9); hata ayıklamada `social.revolutions.unposed.dev`.
 - **Deneme satın alması** (`dev_purchase`): mağaza (App Store + RevenueCat, #18) bağlanana kadar kredi paketleri yalnızca yerelde, ödeme alınmadan bakiyeye yazılır. Sunucuda `app_config.dev_purchases` yalnızca `seed.sql` ile açılır; bulutta kapalı kalır ve ödeme duvarı "mağaza bağlantısından sonra açılacak" der. Gösterilen fiyatlar `credit_packs.example_price` (örnek).
 
 ## Denemek için

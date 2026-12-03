@@ -1,5 +1,8 @@
 #include "Shared.xcconfig"
 
+// Hata ayıklama ve kişisel ekipteki cihaz kurulumları mağaza kimliğinden ayrı: mağaza kimliği yalnız Revolution ekibinde kalır.
+PRODUCT_BUNDLE_IDENTIFIER = social.revolutions.unposed.dev
+
 // Hata ayıklama: yerel Supabase (supabase start). Anahtar, yerel yığının herkesçe bilinen demo anahtarıdır; gizli değildir.
 // Gerçek cihazda yerel yığına bağlanmak için 127.0.0.1 yerine Mac'in yerel ağ adresini yaz.
 SUPABASE_URL = http:/$()/127.0.0.1:54321

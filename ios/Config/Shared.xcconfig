@@ -1,8 +1,9 @@
 // Unposed — ortak derleme ayarları. Proje dosyası boş tutulur; ayarların tek kaynağı bu dosyalardır.
 
 PRODUCT_NAME = Unposed
-// Paket kimliği kalıcı (Eren, 2026-12-02); mağaza kaydı bununla açılır, değiştirilmez.
-PRODUCT_BUNDLE_IDENTIFIER = com.omegadijital.unposed
+// Mağaza paket kimliği (Eren, 2026-12-03): com.omegadijital.unposed kişisel ekibe kaydolduğu için kullanılamadı.
+// Hata ayıklama derlemesi ayrı kimlik kullanır (Debug.xcconfig: .dev); kişisel ekip mağaza kimliğini bir daha kapmaz.
+PRODUCT_BUNDLE_IDENTIFIER = social.revolutions.unposed
 MARKETING_VERSION = 1.0.0
 CURRENT_PROJECT_VERSION = 1
 
@@ -21,17 +22,19 @@ DEVELOPMENT_TEAM = H742FD54V9
 // Uygulama dışı adresler ve anahtarlar: tek kaynak burası; Info.plist üzerinden okunur (Core/AppInfo.swift).
 // Boş bırakılan değerde ilgili özellik anlaşılır bir mesajla kapalı kalır.
 WEB_ROOT = https:/$()/unposed.omegadijital.com
-// Destek e-postası Eren'den gelecek.
-SUPPORT_EMAIL =
+// Destek e-postası (Eren, 2026-12-03).
+SUPPORT_EMAIL = olly@revolutions.social
 // Google Cloud → iOS OAuth istemci kimliği (….apps.googleusercontent.com). Ters çevrilmiş hali geri dönüş şemasıdır.
 GOOGLE_IOS_CLIENT_ID =
 // RevenueCat → Project → API keys → Apple App Store "public app-specific" anahtar (appl_…).
 REVENUECAT_API_KEY =
 // Kullanım analitiği (OmegaAnalytics → CMS ingest): CMS projesinin Project URL ve Publishable (anon) anahtarı. Boşken kapalı.
 // Adreste // xcconfig yorumu sayılır: https:/$()/<proje>.supabase.co biçiminde yazılır.
-ANALYTICS_URL =
-ANALYTICS_KEY =
+ANALYTICS_URL = https:/$()/ermwdrkqvcgylbbpofdu.supabase.co
+ANALYTICS_KEY = sb_publishable_HyQpJzo1OFSa3Rh_Bs03UA_asubdHJC
 
+// Anahtar ve imza dosyaları kaynak klasörüne düşse bile pakete girmez.
+EXCLUDED_SOURCE_FILE_NAMES = *.p8 *.p12 *.cer *.mobileprovision
 INFOPLIST_FILE = Config/Info.plist
 GENERATE_INFOPLIST_FILE = YES
 INFOPLIST_KEY_CFBundleDisplayName = Unposed
