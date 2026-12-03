@@ -7,12 +7,13 @@ import UIKit
 /// Apple ve Google ile giriş (#6). İkisi de kimlik belirtecini (id token) Supabase'e verir: `signInWithIdToken`.
 /// Anahtar ve kimlikler Config/*.xcconfig'ten gelir; boşken anlaşılır hata döner.
 enum SocialAuthError: LocalizedError {
-  case cancelled, notConfigured(String), failed(String)
+  case cancelled, notConfigured(String), failed(String, code: String? = nil)
   var errorDescription: String? {
     switch self {
     case .cancelled: nil
     case .notConfigured(let what): "\(what) ile giriş bu derlemede henüz ayarlanmadı."
-    case .failed(let what): "\(what) ile giriş tamamlanamadı. Yeniden dene."
+    case .failed(let what, let code):
+      "\(what) ile giriş tamamlanamadı. Yeniden dene." + (code.map { " (kod: \($0))" } ?? "")
     }
   }
 }
@@ -142,7 +143,8 @@ private final class AppleAuthorization: NSObject, ASAuthorizationControllerDeleg
 
   func authorizationController(controller: ASAuthorizationController, didCompleteWithError error: Error) {
     let cancelled = (error as? ASAuthorizationError)?.code == .canceled
-    continuation?.resume(throwing: cancelled ? SocialAuthError.cancelled : SocialAuthError.failed("Apple"))
+    let code = (error as? ASAuthorizationError).map { "apple \($0.code.rawValue)" } ?? "apple"
+    continuation?.resume(throwing: cancelled ? SocialAuthError.cancelled : SocialAuthError.failed("Apple", code: code))
     continuation = nil
   }
 }
@@ -161,7 +163,8 @@ private final class WebAuthSession: NSObject, ASWebAuthenticationPresentationCon
       let s = ASWebAuthenticationSession(url: url, callback: .customScheme(scheme)) { callback, error in
         if let callback { c.resume(returning: callback); return }
         let cancelled = (error as? ASWebAuthenticationSessionError)?.code == .canceledLogin
-        c.resume(throwing: cancelled ? SocialAuthError.cancelled : SocialAuthError.failed("Google"))
+        let code = (error as NSError?).map { "google \($0.code)" }
+        c.resume(throwing: cancelled ? SocialAuthError.cancelled : SocialAuthError.failed("Google", code: code))
       }
       s.presentationContextProvider = me
       s.prefersEphemeralWebBrowserSession = false

@@ -5,7 +5,7 @@ PRODUCT_NAME = Unposed
 // Hata ayıklama derlemesi ayrı kimlik kullanır (Debug.xcconfig: .dev); kişisel ekip mağaza kimliğini bir daha kapmaz.
 PRODUCT_BUNDLE_IDENTIFIER = social.revolutions.unposed
 MARKETING_VERSION = 1.0.0
-CURRENT_PROJECT_VERSION = 1
+CURRENT_PROJECT_VERSION = 2
 
 SDKROOT = iphoneos
 SUPPORTED_PLATFORMS = iphoneos iphonesimulator

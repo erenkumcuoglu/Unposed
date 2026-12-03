@@ -43,6 +43,24 @@ enum AppError: LocalizedError {
     #if DEBUG
     print("AppError:", error)
     #endif
+    // Giriş sunucusunun hatası ağ hatasıyla karışmasın: neden ve kod ekranda görünür (inceleme ve destek için).
+    if let e = error as? AuthError {
+      let code = e.errorCode.rawValue
+      switch code {
+      case "provider_disabled":
+        return .message("Bu giriş yöntemi şu an kapalı. Biraz sonra yeniden dene. (kod: \(code))")
+      case "anonymous_provider_disabled", "signup_disabled", "user_banned":
+        return .message("Giriş şu an yapılamıyor. (kod: \(code))")
+      default:
+        if case .api(_, _, _, let response) = e {
+          return .message("Giriş tamamlanamadı. (kod: \(code == "unknown" ? "http \(response.statusCode)" : code))")
+        }
+        return .message("Giriş tamamlanamadı. (kod: \(code))")
+      }
+    }
+    if let u = error as? URLError {
+      return .message("Bağlantı kurulamadı. İnternet bağlantını kontrol edip yeniden dene. (kod: ağ \(u.code.rawValue))")
+    }
     return .message("Bağlantı kurulamadı. Biraz sonra yeniden dene.")
   }
 
