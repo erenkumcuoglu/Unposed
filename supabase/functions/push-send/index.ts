@@ -1,5 +1,5 @@
 // Bildirim gönderimi (Eren onayı k18; tasarım: bildirim-tasarim.md). pg_cron her dakika çağırır
-// (private.invoke_function('push-send'); Vault'ta adres ve servis anahtarı gerekir). Yalnız servis anahtarıyla.
+// (private.invoke_function('push-send'), iç belirteçle; kurulum gerekmez). Servis anahtarı ya da cron belirteci.
 //
 // Kuyruğu veritabanı doldurur (push_outbox: mesaj, beğeni, eşleşme; sıklık sınırları orada). Burası yalnız gönderir:
 //   iOS → doğrudan APNs (token tabanlı, ES256 JWT). Android → FCM HTTP v1 (servis hesabı → OAuth erişim belirteci).
@@ -12,10 +12,19 @@
 import { createClient } from 'npm:@supabase/supabase-js@2.49.4'
 
 const SERVICE_KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!
+
+// Yetki: servis anahtarı ya da pg_cron'un iç belirteci (x-cron-token; Vault'ta, verify_cron_token ile doğrulanır).
+async function authorized(req: Request, db: ReturnType<typeof createClient>): Promise<boolean> {
+  if (req.headers.get('authorization') === `Bearer ${SERVICE_KEY}`) return true
+  const t = req.headers.get('x-cron-token')
+  if (!t) return false
+  const { data } = await db.rpc('verify_cron_token', { p_token: t })
+  return data === true
+}
 const APNS_KEY_ID = Deno.env.get('APNS_KEY_ID') ?? ''
 const APNS_TEAM_ID = Deno.env.get('APNS_TEAM_ID') ?? ''
 const APNS_PRIVATE_KEY = Deno.env.get('APNS_PRIVATE_KEY') ?? ''
-const APNS_TOPIC = Deno.env.get('APNS_TOPIC') ?? 'com.omegadijital.unposed'
+const APNS_TOPIC = Deno.env.get('APNS_TOPIC') ?? 'social.revolutions.unposed'
 const FCM_SA = Deno.env.get('FCM_SERVICE_ACCOUNT') ?? ''
 
 type Device = { token: string; platform: 'ios' | 'android'; env: 'sandbox' | 'production' }
@@ -104,11 +113,48 @@ async function sendFcm(d: Device, i: Item): Promise<'ok' | 'dead' | 'fail'> {
   return 'fail'
 }
 
+async function apnsSelfTest() {
+  const missing = [['APNS_KEY_ID', APNS_KEY_ID], ['APNS_TEAM_ID', APNS_TEAM_ID], ['APNS_PRIVATE_KEY', APNS_PRIVATE_KEY]]
+    .filter(([, v]) => !v).map(([k]) => k)
+  if (missing.length) return { ok: false, missing, topic: APNS_TOPIC }
+  let token: string
+  try {
+    apnsJwt = null
+    token = await apnsToken()
+  } catch {
+    return { ok: false, error: 'private_key_unreadable', topic: APNS_TOPIC }
+  }
+  const fake = '0'.repeat(64)
+  const out: Record<string, { status: number; reason: string }> = {}
+  for (const [env, host] of [['sandbox', 'api.sandbox.push.apple.com'], ['production', 'api.push.apple.com']]) {
+    try {
+      const res = await fetch(`https://${host}/3/device/${fake}`, {
+        method: 'POST',
+        headers: { authorization: `bearer ${token}`, 'apns-topic': APNS_TOPIC, 'apns-push-type': 'alert', 'apns-priority': '10' },
+        body: JSON.stringify({ aps: { alert: { body: 'test' } } }),
+      })
+      out[env] = { status: res.status, reason: (await res.json().catch(() => ({})))?.reason ?? '' }
+    } catch (e) {
+      out[env] = { status: 0, reason: `network: ${String(e).slice(0, 80)}` }
+    }
+  }
+  const good = Object.values(out).some((r) => r.reason === 'BadDeviceToken')
+  return { ok: good, topic: APNS_TOPIC, results: out,
+    meaning: good ? 'Anahtar, ekip ve paket kimliği doğru (sahte belirteç reddedildi).'
+                  : 'InvalidProviderToken: anahtar ya da ekip yanlış; TopicDisallowed/BadTopic: paket kimliği yanlış.' }
+}
+
 Deno.serve(async (req) => {
-  if (req.headers.get('authorization') !== `Bearer ${SERVICE_KEY}`) return json(401, { error: 'unauthorized' })
   const apnsReady = !!(APNS_KEY_ID && APNS_TEAM_ID && APNS_PRIVATE_KEY)
   const fcmReady = !!FCM_SA
   const db = createClient(Deno.env.get('SUPABASE_URL')!, SERVICE_KEY, { auth: { persistSession: false } })
+  if (!(await authorized(req, db))) return json(401, { error: 'unauthorized' })
+
+  // Öz denetim (gerçek cihaz olmadan APNs anahtarını sınar): kuyruğa dokunmaz, sahte belirtece birer istek atar.
+  // BadDeviceToken = anahtar, ekip ve konu doğru; InvalidProviderToken = anahtar ya da ekip yanlış;
+  // TopicDisallowed / BadTopic = paket kimliği yanlış. Gizli değer döndürülmez ve loglanmaz.
+  const body = await req.json().catch(() => ({}))
+  if (body?.selftest === true) return json(200, await apnsSelfTest())
   const { data, error } = await db.rpc('push_batch', { p_limit: 200 })
   if (error) return json(500, { error: error.message })
   const items = (data ?? []) as Item[]

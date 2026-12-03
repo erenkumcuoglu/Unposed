@@ -75,3 +75,7 @@ create trigger dev_seed_likers after insert on public.photos
 
 -- Yerel: mağaza bağlanmadan önce simülatörde kredi paketi denemek için (canlıda kapalı kalır).
 update public.app_config set value = 'true' where key = 'dev_purchases';
+
+-- Zamanlanmış işler yerelde yerel ağ geçidini çağırsın (göç bulut adresini yazar).
+select vault.update_secret(id, 'http://supabase_kong_unposed:8000/functions/v1')
+from vault.secrets where name = 'unposed_functions_url';
