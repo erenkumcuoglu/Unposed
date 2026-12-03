@@ -20,7 +20,7 @@ update public.app_config set value = '1' where key = 'cost_message';
 update public.app_config set value = '2' where key = 'cost_first_message';
 update public.app_config set value = '3' where key = 'cost_filter';
 update public.app_config set value = '2' where key = 'cost_city_change';
-update public.app_config set value = '5' where key = 'referral_reward';
+update public.app_config set value = '5' where key in ('referral_reward', 'referral_reward_referrer', 'referral_reward_referee');
 update public.app_config set value = 'true' where key = 'dev_purchases';
 
 set local role authenticated;
