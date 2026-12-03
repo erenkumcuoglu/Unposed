@@ -88,8 +88,16 @@ struct PaywallView: View {
       .buttonStyle(.pill(.accent)).disabled(busy || pack == nil)
       .padding(.horizontal, 18).padding(.top, 12)
 
+      Button {
+        withAnimation(Motion.ease) { app.paywall = nil }
+        app.inviteOpen = true
+      } label: {
+        (Text("Ya da arkadaşını getir: ") + Text("+\(cfg.int("referral_reward_referrer") ?? 15) kredi").foregroundStyle(Palette.accent))
+          .font(Typo.body(14, weight: .semibold)).foregroundStyle(Palette.paper)
+      }
+      .frame(minHeight: 40).padding(.top, 6)
       Text(fine).font(Typo.body(12.5)).foregroundStyle(Palette.muted).tint(Palette.paper).multilineTextAlignment(.center)
-        .padding(.horizontal, 24).padding(.top, 10).padding(.bottom, 8)
+        .padding(.horizontal, 24).padding(.top, 4).padding(.bottom, 8)
     }
     .background(Palette.ink.ignoresSafeArea())
     .onAppear {

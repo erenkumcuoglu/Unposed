@@ -33,6 +33,8 @@ final class AppModel {
   var chatRequest: UUID?
   /// Ödeme duvarı (bağlama göre ilgili faydada açılır) ve satın alma sonrası kutlama.
   var paywall: PaywallContext?
+  /// Davet ekranı (Profil kartı ve ödeme ekranından açılır).
+  var inviteOpen = false
   var celebration: Int?
 
   let location = LocationService()

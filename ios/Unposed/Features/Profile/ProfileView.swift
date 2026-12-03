@@ -8,7 +8,6 @@ struct ProfileView: View {
   @Environment(\.openURL) private var openURL
   @Environment(\.scenePhase) private var scenePhase
   @State private var confirmSignOut = false
-  @State private var invite = false
   @State private var blocked = false
   @State private var deleting = false
   @State private var captioning = false
@@ -48,11 +47,8 @@ struct ProfileView: View {
           }
           .padding(.horizontal, 18)
         }
+        InvitePromoCard { app.inviteOpen = true }.padding(.horizontal, 18)
         list {
-          Button { invite = true } label: {
-            row("Arkadaşını davet et", detail: "ikinize de \(app.config.cost("referral_reward")) kredi")
-          }
-          divider
           Button { app.paywall = .general } label: { row("Kredi al", detail: "\(app.state?.balance ?? 0) kredi") }
         }
         list {
@@ -97,7 +93,6 @@ struct ProfileView: View {
     .confirmationDialog("Çıkış yapılsın mı?", isPresented: $confirmSignOut, titleVisibility: .visible) {
       Button("Çıkış yap", role: .destructive) { Task { await app.signOut() } }
     }
-    .sheet(isPresented: $invite) { InviteSheet() }
     .sheet(isPresented: $captioning) { CaptionSheet() }
     .confirmationDialog("Karen silinsin mi?", isPresented: $confirmPhotoDelete, titleVisibility: .visible) {
       Button("Kareyi sil", role: .destructive) {

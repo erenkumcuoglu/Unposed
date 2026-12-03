@@ -187,7 +187,7 @@ struct CameraView: View {
       model.apply(state)
       dismiss()
       let reward = state.balance - before
-      model.show(reward > 0 ? "Karen yayında. Davet ödülü: sana ve arkadaşına \(reward) kredi." : "Karen yayında. 24 saat boyunca akışta.")
+      model.show(reward > 0 ? "Karen yayında. Davet ödülü: \(reward) kredi hesabında." : "Karen yayında. 24 saat boyunca akışta.")
     } catch {
       model.show(AppError.from(error).errorDescription)
     }

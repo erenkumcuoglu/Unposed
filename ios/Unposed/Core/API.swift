@@ -113,6 +113,26 @@ enum API {
     return try await call { try await db.rpc("set_home_city", params: P(p_city_id: id)).execute().value }
   }
 
+  // MARK: Davet
+  struct Referrals: Decodable {
+    struct Rules: Decodable {
+      let referrer: Int; let referee: Int; let purchaseBonus: Int; let purchaseDays: Int; let delayHours: Int
+      enum CodingKeys: String, CodingKey {
+        case referrer, referee; case purchaseBonus = "purchase_bonus", purchaseDays = "purchase_days", delayHours = "delay_hours"
+      }
+    }
+    struct Person: Decodable, Identifiable {
+      /// Aranızda engel varsa ad gelmez (hidden).
+      let id = UUID()
+      let name: String?; let hidden: Bool?; let joined: Bool; let bonusUntil: Date?
+      enum CodingKeys: String, CodingKey { case name, hidden, joined; case bonusUntil = "bonus_until" }
+    }
+    let code: String; let rules: Rules; let invited: Int; let joined: Int; let earned: Int; let pending: Int; let people: [Person]
+  }
+  static func myReferrals() async throws -> Referrals {
+    try await call { try await db.rpc("my_referrals").execute().value }
+  }
+
   // MARK: Bildirimler
   static func registerPush(token: String, env: String) async throws {
     struct P: Encodable { let p_token: String; let p_platform = "ios"; let p_env: String }

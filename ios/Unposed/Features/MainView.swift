@@ -40,6 +40,7 @@ struct MainView: View {
     .fullScreenCover(item: $viewer) { r in
       ViewerView(order: r.order, index: r.index, standalone: r.standalone).environment(feed).environment(app)
     }
+    .sheet(isPresented: Binding(get: { app.inviteOpen }, set: { app.inviteOpen = $0 })) { InviteSheet().environment(app) }
     .fullScreenCover(item: $chat, onDismiss: { app.chatRevision += 1 }) { t in
       ChatView(otherId: t.id).environment(app)
     }

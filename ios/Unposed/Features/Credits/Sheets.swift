@@ -217,31 +217,116 @@ struct NotificationsSheet: View {
 struct InviteSheet: View {
   @Environment(AppModel.self) private var app
   @State private var copied = false
+  @State private var data: API.Referrals?
   private var url: URL? { app.profile.map { AppInfo.invite($0.inviteCode) } }
+  private var referrer: Int { data?.rules.referrer ?? app.config.int("referral_reward_referrer") ?? 15 }
+  private var referee: Int { data?.rules.referee ?? app.config.int("referral_reward_referee") ?? 10 }
+  private var bonus: Int { data?.rules.purchaseBonus ?? app.config.int("referral_purchase_bonus") ?? 5 }
+  private var days: Int { data?.rules.purchaseDays ?? app.config.int("referral_purchase_days") ?? 90 }
 
   var body: some View {
-    VStack(alignment: .leading, spacing: 18) {
-      let reward = app.config.cost("referral_reward")
-      SheetTitle(title: "Arkadaşını davet et.", message: "Arkadaşın bağlantından indirip ilk karesini paylaşınca ikiniz de \(reward) kredi kazanırsınız.")
-      if let url {
-        HStack {
-          Text(url.absoluteString.replacingOccurrences(of: "https://", with: "")).font(Typo.body(15)).foregroundStyle(Palette.paper)
-            .lineLimit(1).truncationMode(.middle)
-          Spacer()
-          Button(copied ? "Kopyalandı" : "Kopyala") { UIPasteboard.general.url = url; copied = true }
-            .font(Typo.body(15, weight: .semibold)).foregroundStyle(Palette.accent)
+    ScrollView {
+      VStack(alignment: .leading, spacing: 18) {
+        SheetTitle(title: "Arkadaşını getir, kredi kazan.",
+                   message: "Arkadaşın bağlantınla katılıp ilk karesini paylaşınca sen \(referrer), o \(referee) kredi kazanır. "
+                     + "İlk \(days) gününde yaptığı her satın almada sana \(bonus) kredi daha.")
+        if let d = data, d.invited > 0 {
+          HStack(spacing: 10) {
+            stat("\(d.joined)", "katıldı")
+            stat("\(d.earned)", "kazandın")
+            if d.pending > 0 { stat("+\(d.pending)", "yolda") }
+          }
         }
-        .padding(.horizontal, 16).frame(height: 52)
-        .background(Palette.ink, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(Palette.line))
-        ShareLink(item: url, message: Text("Unposed'da poz yok. Bağlantımla gel, ikimize de \(reward) kredi.")) {
-          Text("Bağlantıyı paylaş")
+        if let url {
+          HStack {
+            Text(url.absoluteString.replacingOccurrences(of: "https://", with: "")).font(Typo.body(15)).foregroundStyle(Palette.paper)
+              .lineLimit(1).truncationMode(.middle)
+            Spacer()
+            Button(copied ? "Kopyalandı" : "Kopyala") { UIPasteboard.general.url = url; copied = true }
+              .font(Typo.body(15, weight: .semibold)).foregroundStyle(Palette.accent)
+          }
+          .padding(.horizontal, 16).frame(height: 52)
+          .background(Palette.ink, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+          .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(Palette.line))
+          ShareLink(item: url, message: Text("Unposed'a bağlantımla katıl; ilk kareni paylaşınca \(referee) kredi senin.")) {
+            Text("Bağlantıyı paylaş")
+          }
+          .buttonStyle(.pill(.accent))
+          .simultaneousGesture(TapGesture().onEnded { Telemetry.inviteShared() })
         }
-        .buttonStyle(.pill(.accent))
-        .simultaneousGesture(TapGesture().onEnded { Telemetry.inviteShared() })
+        if let people = data?.people, !people.isEmpty {
+          VStack(spacing: 0) {
+            ForEach(people) { p in
+              HStack {
+                VStack(alignment: .leading, spacing: 2) {
+                  Text(p.name ?? "Bir kullanıcı").font(Typo.body(16)).foregroundStyle(p.name == nil ? Palette.muted : Palette.paper)
+                  Text(p.hidden == true ? (p.joined ? "Katıldı" : "Bekliyor") : p.joined ? (p.bonusUntil.map { $0 > .now } == true ? "Satın almaları \(p.bonusUntil!.formatted(.dateTime.day().month(.wide))) tarihine kadar kazandırır"
+                                                        : "Katıldı")
+                                : "İlk karesini bekliyor")
+                    .font(Typo.body(13)).foregroundStyle(Palette.muted)
+                }
+                Spacer()
+              }
+              .padding(.horizontal, 16).frame(minHeight: 56)
+              .overlay(alignment: .bottom) { Rectangle().fill(Palette.line).frame(height: 1).padding(.leading, 16) }
+            }
+          }
+          .background(Palette.ink, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+        }
+        Text(footnote).font(Typo.body(12.5)).foregroundStyle(Palette.muted).tint(Palette.paper)
       }
     }
-    .sheetChrome([.height(300)])
+    .scrollIndicators(.hidden)
+    .sheetChrome([.large])
+    .task { data = try? await API.myReferrals() }
+  }
+
+  /// Dipnot ve sözleşmenin davet programı maddesine (13.13) bağlantı.
+  private var footnote: AttributedString {
+    let url = URL(string: AppInfo.terms.absoluteString + "#13-kredi-ve-satin-alma-kosullari") ?? AppInfo.terms
+    let md = "Krediler davet ettiğin kişinin ilk karesinden sonra hesabına geçer. Satın alma kredisi, iade süresi için "
+      + "\(data?.rules.delayHours ?? 48) saat sonra yazılır. [Koşullar](\(url.absoluteString))"
+    var a = (try? AttributedString(markdown: md)) ?? AttributedString(md)
+    for run in a.runs where run.link != nil { a[run.range].underlineStyle = .single }
+    return a
+  }
+
+  private func stat(_ value: String, _ label: String) -> some View {
+    VStack(alignment: .leading, spacing: 2) {
+      Text(value).font(Typo.display(26)).foregroundStyle(Palette.paper).monospacedDigit()
+      Text(label).font(Typo.body(13)).foregroundStyle(Palette.muted)
+    }
+    .frame(maxWidth: .infinity, alignment: .leading)
+    .padding(14)
+    .background(Palette.ink, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+  }
+}
+
+/// Profil'deki davet tanıtım kartı: kural tek cümlede, kazanç varsa altında.
+struct InvitePromoCard: View {
+  @Environment(AppModel.self) private var app
+  let open: () -> Void
+  @State private var earned = 0
+  var body: some View {
+    let referrer = app.config.int("referral_reward_referrer") ?? 15
+    let referee = app.config.int("referral_reward_referee") ?? 10
+    let bonus = app.config.int("referral_purchase_bonus") ?? 5
+    VStack(alignment: .leading, spacing: 6) {
+      HStack(alignment: .firstTextBaseline, spacing: 8) {
+        Text("+\(referrer)").font(Typo.display(34)).foregroundStyle(Palette.accent).monospacedDigit()
+        Text("kredi her arkadaşın için").font(Typo.body(15, weight: .semibold)).foregroundStyle(Palette.paper)
+      }
+      Text("Arkadaşın \(referee) kredi alır. Onun her satın almasında sana \(bonus) kredi daha.")
+        .font(Typo.body(14)).foregroundStyle(Palette.muted)
+      if earned > 0 {
+        Text("Şimdiye kadar davetlerden \(earned) kredi kazandın.").font(Typo.body(13)).foregroundStyle(Palette.paper)
+      }
+      Button("Arkadaşını davet et", action: open).buttonStyle(.pill(.accent, height: 46)).padding(.top, 8)
+    }
+    .frame(maxWidth: .infinity, alignment: .leading)
+    .padding(18)
+    .background(Palette.surface, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+    .task(id: app.revision) { earned = (try? await API.myReferrals())?.earned ?? earned }
   }
 }
 
