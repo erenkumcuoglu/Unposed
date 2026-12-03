@@ -189,7 +189,7 @@ fun CameraScreen(onClose: () -> Unit, chatSend: (suspend (FramePipeline.Output) 
         !context.getSharedPreferences("unposed", 0).getBoolean("notifications.asked", false)) app.askPushPermission = true
       onClose()
       val reward = state.balance - before
-      app.show(if (reward > 0) "Karen yayında. Davet ödülü: sana ve arkadaşına $reward kredi." else "Karen yayında. 24 saat boyunca akışta.")
+      app.show(if (reward > 0) "Karen yayında. Davet ödülü: $reward kredi hesabında." else "Karen yayında. 24 saat boyunca akışta.")
     } catch (e: Throwable) {
       app.show(AppError.from(e).description)
     }

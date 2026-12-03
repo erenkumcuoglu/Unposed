@@ -250,9 +250,11 @@ data class Referrals(
   )
 
   @Serializable
+  /** Kişi başına kazanç gösterilmez (yalnız toplam). Aranızda engel varsa ad ve bonus_until gelmez, hidden true olur.
+   *  Kayıt tarihi (since) gizlilik metniyle uyum için gönderilmez; liste sunucudan kayıt sırasıyla gelir. */
   data class Person(
-    val name: String, val joined: Boolean, val since: Millis,
-    @SerialName("bonus_until") val bonusUntil: Millis, val earned: Int = 0,
+    val name: String? = null, val hidden: Boolean = false, val joined: Boolean,
+    @SerialName("bonus_until") val bonusUntil: Millis? = null,
   )
 }
 

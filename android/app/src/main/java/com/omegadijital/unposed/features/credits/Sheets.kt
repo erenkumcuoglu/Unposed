@@ -259,17 +259,17 @@ fun InviteSheet(onDismiss: () -> Unit) {
             if (i > 0) Divider()
             Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
               Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(p.name, style = Typo.body(16f), color = Palette.paper)
+                Text(p.name ?: "Bir kullanıcı", style = Typo.body(16f), color = if (p.name == null) Palette.muted else Palette.paper)
                 Text(
                   when {
+                    p.hidden -> if (p.joined) "Katıldı" else "Bekliyor"
                     !p.joined -> "İlk karesini bekliyor"
-                    p.bonusUntil > now -> "Satın almaları ${fmt.format(java.util.Date(p.bonusUntil))} tarihine kadar kazandırır"
+                    p.bonusUntil != null && p.bonusUntil > now -> "Satın almaları ${fmt.format(java.util.Date(p.bonusUntil))} tarihine kadar kazandırır"
                     else -> "Katıldı"
                   },
                   style = Typo.body(13f), color = Palette.muted,
                 )
               }
-              if (p.earned > 0) Text("+${p.earned}", style = Typo.body(15f, FontWeight.SemiBold), color = Palette.accent)
             }
           }
         }
