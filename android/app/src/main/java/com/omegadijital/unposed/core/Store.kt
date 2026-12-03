@@ -70,14 +70,17 @@ object Store {
     }
   }
 
+  const val UNAVAILABLE = "Kredi satışı şu an kapalı. Biraz sonra yeniden dene."
+
   /** Analitik için ürünün mağaza fiyatı (ör. 119.99) ve para birimi (TRY); bilinmiyorsa null. */
   fun priceInfo(productId: String): Pair<Double, String>? =
     products[productId]?.price?.let { it.amountMicros / 1_000_000.0 to it.currencyCode }
 
   suspend fun purchase(activity: Activity, productId: String): Outcome {
-    if (!started) return Outcome.Failed("Kredi satışı mağaza bağlantısından sonra açılacak.")
+    // Mağaza bağlı değilse ya da ürün bulunamazsa iOS ile aynı mesaj.
+    if (!started) return Outcome.Failed(UNAVAILABLE)
     val product = products[productId] ?: prices(listOf(productId)).let { products[productId] }
-      ?: return Outcome.Failed("Bu paket şu an mağazada bulunamadı.")
+      ?: return Outcome.Failed(UNAVAILABLE)
     return try {
       Purchases.sharedInstance.awaitPurchase(PurchaseParams.Builder(activity, product).build())
       Outcome.Purchased

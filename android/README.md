@@ -32,14 +32,14 @@ Emülatör Mac'e `10.0.2.2` adresinden ulaşır; hata ayıklama derlemesi `http:
 Paket kimliği (applicationId) `social.revolutions.unposed`, iOS paket kimliğiyle aynı (2026-12-03); Play'e yüklendikten sonra değişmez. Google Cloud'daki Android OAuth istemcisi, Firebase'deki Android uygulaması ve RevenueCat'teki Play uygulaması bu kimlikle açılır. Kod içindeki Kotlin paket adı (`namespace`) `com.omegadijital.unposed` olarak kaldı; mağazada görünmez. Hata ayıklama derlemesi de aynı kimliği kullanır (`applicationIdSuffix` yok), yani tek `google-services.json` iki derlemeye de uyar. Hedef API 36 (Android 16; Play'in 31 Ağustos 2026'dan beri şartı), sürüm 1.0.0 (versionCode 1). Yerel kütüphanelerin hepsi 16 KB hizalı.
 
 1. `release.properties.example` dosyasını `release.properties` adıyla kopyala ve doldur: bulut Supabase adresi ve anahtarı, Google web istemci kimliği, RevenueCat Google Play anahtarı, CMS (omega-analytics) adresi ve Publishable anahtarı. Dosya git'e girmez. Aynı değerler `-Punposed.<ad>=…` ile de verilebilir.
-2. `keystore.properties.example` dosyasını `keystore.properties` adıyla kopyala ve yükleme anahtarının yolunu ve parolalarını yaz. Dosya yoksa paket imzasız çıkar.
+2. Yükleme anahtarı tek komutla: `bash tools/yukleme-anahtari.sh`. Parolayı bir kez (ve doğrulama için bir kez daha) sorar, `~/Keys/unposed-upload.jks` (RSA 4096, alias `upload`) ve `keystore.properties` dosyalarını yazar, SHA-1 ve SHA-256'yı basar; anahtar varsa üzerine yazmaz. Elle yapmak istersen: `keystore.properties.example` dosyasını `keystore.properties` adıyla kopyala ve yükleme anahtarının yolunu ve parolalarını yaz. Dosya yoksa paket imzasız çıkar.
 3. Derle:
    ```bash
    cd android && JAVA_HOME=/opt/homebrew/opt/openjdk@17 ./gradlew bundleRelease
    ```
    Çıktı: `app/build/outputs/bundle/release/app-release.aab`.
 
-Boş kalan her değer uygulamada anlaşılır bir mesaj verir: sunucu adresi yoksa "Sunucu ayarı eksik", Google kimliği yoksa "Google ile giriş henüz yapılandırılmadı", RevenueCat anahtarı yoksa "Kredi satışı mağaza bağlantısından sonra açılacak". Geliştirici girişi ve deneme satın alması yayın derlemesinde yoktur.
+Boş kalan her değer uygulamada anlaşılır bir mesaj verir: sunucu adresi yoksa "Sunucu ayarı eksik", Google web istemci kimliği yoksa "Google ile devam et" düğmesi hiç görünmez (yalnız Apple kalır), RevenueCat anahtarı yoksa fiyatlar "—" görünür ve satın almada "Kredi satışı şu an kapalı. Biraz sonra yeniden dene." çıkar (iOS ile aynı). Geliştirici girişi ve deneme satın alması yayın derlemesinde yoktur.
 
 Giriş: Google, Credential Manager ile alınan kimlik belirteciyle Supabase'e girer. Apple, Supabase'in web akışıyla girer; dönüş adresi `unposed://auth-callback` (Supabase → Auth → URL Configuration → Redirect URLs listesinde olmalı). Kredi: RevenueCat (Play Billing 8.0.0); krediyi sunucu yazar (RevenueCat webhook), uygulama satın almadan sonra bakiyeyi tazeler. Hukuk bağlantıları ve destek adresi tek yerde: `core/Links.kt`.
 

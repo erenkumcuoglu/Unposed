@@ -180,7 +180,7 @@ fun PaywallScreen(context: PaywallContext) {
         return@PillButton
       }
       if (!com.omegadijital.unposed.core.Store.configured) {
-        app.show("Kredi satışı mağaza bağlantısından sonra açılacak.")
+        app.show(com.omegadijital.unposed.core.Store.UNAVAILABLE)
         return@PillButton
       }
       busy = true

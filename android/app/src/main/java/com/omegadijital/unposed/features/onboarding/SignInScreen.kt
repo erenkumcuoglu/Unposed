@@ -68,10 +68,15 @@ fun SignInScreen() {
       modifier = Modifier.padding(bottom = 28.dp),
     )
     // Android'de Google birincil (iOS'ta Apple birincil). Apple ile giriş Android'de Supabase web akışıyla.
-    PillButton("Google ile devam et", Modifier.fillMaxWidth(), PillKind.Paper, icon = Icons.Outlined.AccountCircle, enabled = !busy) {
+    // Google web istemci kimliği girilmemiş derlemede Google düğmesi hiç görünmez (çalışmayan düğme olmaz; iOS ile aynı kural).
+    val google = BuildConfig.GOOGLE_WEB_CLIENT_ID.isNotEmpty()
+    if (google) PillButton("Google ile devam et", Modifier.fillMaxWidth(), PillKind.Paper, icon = Icons.Outlined.AccountCircle, enabled = !busy) {
       run { com.omegadijital.unposed.core.SignIn.google(activity) }
     }
-    PillButton("Apple ile devam et", Modifier.fillMaxWidth().padding(top = 12.dp), PillKind.Ghost, icon = Icons.Outlined.PhoneIphone, enabled = !busy) {
+    PillButton(
+      "Apple ile devam et", Modifier.fillMaxWidth().padding(top = if (google) 12.dp else 0.dp), if (google) PillKind.Ghost else PillKind.Paper,
+      icon = Icons.Outlined.PhoneIphone, enabled = !busy,
+    ) {
       run { com.omegadijital.unposed.core.SignIn.apple() }
     }
     // Yayın derlemesinde görünmez.
