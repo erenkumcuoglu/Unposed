@@ -1,5 +1,6 @@
 package com.omegadijital.unposed.features.credits
 
+import androidx.compose.ui.text.withStyle
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.animateDpAsState
@@ -210,6 +211,16 @@ fun PaywallScreen(context: PaywallContext) {
         busy = false
       }
     }
+    // Davet programı: ödeme yerine arkadaş getirme yolu (iOS ile aynı satır).
+    Text(
+      androidx.compose.ui.text.buildAnnotatedString {
+        append("Ya da arkadaşını getir: ")
+        withStyle(androidx.compose.ui.text.SpanStyle(color = Palette.accent)) { append("+${cfg.int("referral_reward_referrer") ?: 15} kredi") }
+      },
+      style = Typo.body(14f, FontWeight.SemiBold), color = Palette.paper,
+      modifier = Modifier.align(Alignment.CenterHorizontally).padding(top = 6.dp).heightIn(min = 40.dp)
+        .clickable { app.paywall = null; app.inviteOpen = true }.padding(horizontal = 12.dp, vertical = 10.dp),
+    )
     // Ön bilgilendirme (mesafeli satış): metin app_config.purchase_notice'ten, kesin hali avukattan gelecek (iOS ile aynı satır).
     val notice = cfg.string("purchase_notice") ?: com.omegadijital.unposed.core.LegalCopy.PURCHASE_NOTICE_FALLBACK
     Text(

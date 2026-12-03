@@ -69,7 +69,6 @@ import com.omegadijital.unposed.design.Typo
 import com.omegadijital.unposed.design.rememberNow
 import com.omegadijital.unposed.features.credits.BlockedSheet
 import com.omegadijital.unposed.features.credits.DeleteAccountSheet
-import com.omegadijital.unposed.features.credits.InviteSheet
 import com.omegadijital.unposed.features.feed.RemoteImage
 import kotlinx.coroutines.launch
 
@@ -83,7 +82,6 @@ fun ProfileScreen() {
   val context = LocalContext.current
   val scope = rememberCoroutineScope()
   var confirmSignOut by remember { mutableStateOf(false) }
-  var invite by remember { mutableStateOf(false) }
   var notificationSheet by remember { mutableStateOf(false) }
   var blocked by remember { mutableStateOf(false) }
   var deleting by remember { mutableStateOf(false) }
@@ -141,9 +139,8 @@ fun ProfileScreen() {
           Modifier.padding(horizontal = 18.dp),
         ) { PillButton("Kare çek", kind = PillKind.Accent, height = 46.dp) { app.cameraOpen = true } }
       }
+      com.omegadijital.unposed.features.credits.InvitePromoCard(Modifier.padding(horizontal = 18.dp).padding(top = 14.dp)) { app.inviteOpen = true }
       Group {
-        ListRow("Arkadaşını davet et", "ikinize de ${cfg.cost("referral_reward")} kredi") { invite = true }
-        RowDivider()
         ListRow("Kredi al", "${app.state?.balance ?: 0} kredi") { app.paywall = PaywallContext.General }
       }
       Group {
@@ -193,7 +190,6 @@ fun ProfileScreen() {
       dismissButton = { TextButton({ confirmSignOut = false }) { Text("Vazgeç", color = Palette.paper, style = Typo.body(15f)) } },
     )
   }
-  if (invite) InviteSheet { invite = false }
   if (notificationSheet) com.omegadijital.unposed.features.credits.NotificationsSheet {
     notificationSheet = false
     notificationsOn = com.omegadijital.unposed.core.Push.permitted(context)

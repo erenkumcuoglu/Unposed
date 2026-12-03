@@ -47,6 +47,8 @@ object Api {
 
   suspend fun unregisterPush(token: String) = rpcUnit("unregister_push", buildJsonObject { put("p_token", token) })
 
+  suspend fun myReferrals(): Referrals = rpc("my_referrals")
+
   suspend fun pushPrefs(): PushPrefs = rpc("my_push_prefs")
 
   suspend fun setPushPrefs(p: PushPrefs): PushPrefs =

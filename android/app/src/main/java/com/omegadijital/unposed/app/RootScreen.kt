@@ -77,6 +77,7 @@ fun RootScreen() {
       }
     }
     PushPermissionAsk()
+    if (app.inviteOpen && app.phase == Phase.Main) com.omegadijital.unposed.features.credits.InviteSheet { app.inviteOpen = false }
     AnimatedVisibility(app.cameraOpen, enter = slideInVertically(Motion.ease(450)) { it }, exit = slideOutVertically(Motion.ease(350)) { it }) {
       CameraScreen(onClose = { app.cameraOpen = false })
     }

@@ -56,6 +56,8 @@ import com.omegadijital.unposed.design.rememberNow
 import kotlinx.coroutines.launch
 import java.text.Collator
 import java.util.Locale
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 
 private val tr = Locale("tr", "TR")
 
@@ -196,18 +198,35 @@ fun CitySheet(onDismiss: () -> Unit) {
   }
 }
 
-// Davet (#22)
+// Davet programı (#22, göç 20261203120000_referral_program.sql). Metinler iOS InviteSheet / InvitePromoCard ile aynı.
 
 @Composable
 fun InviteSheet(onDismiss: () -> Unit) {
   val app = LocalApp.current
   val context = LocalContext.current
   var copied by remember { mutableStateOf(false) }
+  var data by remember { mutableStateOf<com.omegadijital.unposed.core.Referrals?>(null) }
+  LaunchedEffect(Unit) { data = runCatching { Api.myReferrals() }.getOrNull() }
   val url = app.profile?.let { com.omegadijital.unposed.core.Links.invite(it.inviteCode) }
-  val reward = app.config.cost("referral_reward")
+  val cfg = app.config
+  val referrer = data?.rules?.referrer ?: cfg.int("referral_reward_referrer") ?: 15
+  val referee = data?.rules?.referee ?: cfg.int("referral_reward_referee") ?: 10
+  val bonus = data?.rules?.purchaseBonus ?: cfg.int("referral_purchase_bonus") ?: 5
+  val days = data?.rules?.purchaseDays ?: cfg.int("referral_purchase_days") ?: 90
   UnposedSheet(onDismiss) {
-    Column(verticalArrangement = Arrangement.spacedBy(18.dp)) {
-      SheetTitle("Arkadaşını davet et.", "Arkadaşın bağlantından indirip ilk karesini paylaşınca ikiniz de $reward kredi kazanırsınız.")
+    Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(18.dp)) {
+      SheetTitle(
+        "Arkadaşını getir, kredi kazan.",
+        "Arkadaşın bağlantınla katılıp ilk karesini paylaşınca sen $referrer, o $referee kredi kazanır. " +
+          "İlk $days gününde yaptığı her satın almada sana $bonus kredi daha.",
+      )
+      data?.takeIf { it.invited > 0 }?.let { d ->
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+          InviteStat("${d.joined}", "katıldı", Modifier.weight(1f))
+          InviteStat("${d.earned}", "kazandın", Modifier.weight(1f))
+          if (d.pending > 0) InviteStat("+${d.pending}", "yolda", Modifier.weight(1f))
+        }
+      }
       if (url != null) {
         val shape = RoundedCornerShape(14.dp)
         Row(
@@ -227,12 +246,71 @@ fun InviteSheet(onDismiss: () -> Unit) {
           com.omegadijital.unposed.core.Analytics.track("share_tapped", mapOf("content_type" to "invite"))
           val send = Intent(Intent.ACTION_SEND).apply {
             type = "text/plain"
-            putExtra(Intent.EXTRA_TEXT, "Unposed'da poz yok. Bağlantımla gel, ikimize de $reward kredi. $url")
+            putExtra(Intent.EXTRA_TEXT, "Unposed'a bağlantımla katıl; ilk kareni paylaşınca $referee kredi senin. $url")
           }
           context.startActivity(Intent.createChooser(send, null))
         }
       }
+      data?.people?.takeIf { it.isNotEmpty() }?.let { people ->
+        val now = System.currentTimeMillis()
+        val fmt = remember { java.text.SimpleDateFormat("d MMMM", Locale("tr", "TR")) }
+        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Palette.ink)) {
+          people.forEachIndexed { i, p ->
+            if (i > 0) Divider()
+            Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+              Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(p.name, style = Typo.body(16f), color = Palette.paper)
+                Text(
+                  when {
+                    !p.joined -> "İlk karesini bekliyor"
+                    p.bonusUntil > now -> "Satın almaları ${fmt.format(java.util.Date(p.bonusUntil))} tarihine kadar kazandırır"
+                    else -> "Katıldı"
+                  },
+                  style = Typo.body(13f), color = Palette.muted,
+                )
+              }
+              if (p.earned > 0) Text("+${p.earned}", style = Typo.body(15f, FontWeight.SemiBold), color = Palette.accent)
+            }
+          }
+        }
+      }
+      Text(
+        "Krediler davet ettiğin kişinin ilk karesinden sonra hesabına geçer. Satın alma kredisi, iade süresi için ${data?.rules?.delayHours ?: 48} saat sonra yazılır.",
+        style = Typo.body(12.5f), color = Palette.muted,
+      )
     }
+  }
+}
+
+@Composable
+private fun InviteStat(value: String, label: String, modifier: Modifier) {
+  Column(modifier.clip(RoundedCornerShape(14.dp)).background(Palette.ink).padding(14.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+    Text(value, style = Typo.display(26f), color = Palette.paper)
+    Text(label, style = Typo.body(13f), color = Palette.muted)
+  }
+}
+
+/** Profil'deki davet tanıtım kartı: kural tek cümlede, kazanç varsa altında. */
+@Composable
+fun InvitePromoCard(modifier: Modifier = Modifier, open: () -> Unit) {
+  val app = LocalApp.current
+  val cfg = app.config
+  var earned by remember { mutableStateOf(0) }
+  LaunchedEffect(app.revision) { runCatching { Api.myReferrals() }.getOrNull()?.let { earned = it.earned } }
+  Column(
+    modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(Palette.surface).padding(18.dp),
+    verticalArrangement = Arrangement.spacedBy(6.dp),
+  ) {
+    Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+      Text("+${cfg.int("referral_reward_referrer") ?: 15}", style = Typo.display(34f), color = Palette.accent)
+      Text("kredi her arkadaşın için", style = Typo.body(15f, FontWeight.SemiBold), color = Palette.paper, modifier = Modifier.padding(bottom = 6.dp))
+    }
+    Text(
+      "Arkadaşın ${cfg.int("referral_reward_referee") ?: 10} kredi alır. Onun her satın almasında sana ${cfg.int("referral_purchase_bonus") ?: 5} kredi daha.",
+      style = Typo.body(14f), color = Palette.muted,
+    )
+    if (earned > 0) Text("Şimdiye kadar davetlerden $earned kredi kazandın.", style = Typo.body(13f), color = Palette.paper)
+    PillButton("Arkadaşını davet et", Modifier.fillMaxWidth().padding(top = 8.dp), PillKind.Accent, height = 46.dp) { open() }
   }
 }
 

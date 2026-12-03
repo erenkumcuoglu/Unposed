@@ -230,6 +230,32 @@ data class SendResult(
 @Serializable
 data class PurchaseResult(val credits: Int, val state: AppState)
 
+/** Davet programı (my_referrals; göç 20261203120000_referral_program.sql). */
+@Serializable
+data class Referrals(
+  val code: String = "",
+  val rules: Rules = Rules(),
+  val invited: Int = 0,
+  val joined: Int = 0,
+  val earned: Int = 0,
+  val pending: Int = 0,
+  val people: List<Person> = emptyList(),
+) {
+  @Serializable
+  data class Rules(
+    val referrer: Int = 15, val referee: Int = 10,
+    @SerialName("purchase_bonus") val purchaseBonus: Int = 5,
+    @SerialName("purchase_days") val purchaseDays: Int = 90,
+    @SerialName("delay_hours") val delayHours: Int = 48,
+  )
+
+  @Serializable
+  data class Person(
+    val name: String, val joined: Boolean, val since: Millis,
+    @SerialName("bonus_until") val bonusUntil: Millis, val earned: Int = 0,
+  )
+}
+
 /** Bildirim tercihleri (my_push_prefs / set_push_prefs). */
 @Serializable
 data class PushPrefs(val messages: Boolean = true, val likes: Boolean = true, val matches: Boolean = true)

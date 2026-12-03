@@ -42,6 +42,8 @@ class AppModel(context: Context) {
   private val appContext = context.applicationContext
   /** İlk kare paylaşıldıktan sonra bildirim izni bir kez sorulur (RootScreen). */
   var askPushPermission by mutableStateOf(false)
+  /** Davet ekranı: Profil kartından ve ödeme ekranından açılır. */
+  var inviteOpen by mutableStateOf(false)
   val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
   val location = LocationService(context.applicationContext)
   val lock = AppLock(context.applicationContext)
