@@ -283,7 +283,7 @@ struct InviteSheet: View {
 
   /// Dipnot ve sözleşmenin davet programı maddesine (13.13) bağlantı.
   private var footnote: AttributedString {
-    let url = URL(string: AppInfo.terms.absoluteString + "#13-kredi-ve-satin-alma-kosullari") ?? AppInfo.terms
+    let url = URL(string: AppInfo.terms.absoluteString + "#m-13-13") ?? AppInfo.terms
     let md = "Krediler davet ettiğin kişinin ilk karesinden sonra hesabına geçer. Satın alma kredisi, iade süresi için "
       + "\(data?.rules.delayHours ?? 48) saat sonra yazılır. [Koşullar](\(url.absoluteString))"
     var a = (try? AttributedString(markdown: md)) ?? AttributedString(md)
