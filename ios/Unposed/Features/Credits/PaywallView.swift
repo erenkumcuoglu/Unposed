@@ -189,6 +189,7 @@ struct PaywallView: View {
       guard try await Store.shared.buy(pack.id) else { return } // vazgeçti
       if let p = Store.shared.products[pack.id] {
         Telemetry.purchaseCompleted(pack.productId, price: NSDecimalNumber(decimal: p.price).doubleValue, currency: p.currencyCode ?? "")
+        AdMeasurement.shared.purchased(price: NSDecimalNumber(decimal: p.price).doubleValue, currency: p.currencyCode ?? "")
       }
       // Kredi sunucuda, RevenueCat'in web kancasıyla yazılır; birkaç saniye içinde bakiyeye yansır.
       for _ in 0..<12 {

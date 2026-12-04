@@ -16,3 +16,11 @@ revenueCatApiKey=
 # Herkese açık anahtardır (uygulamaya gömülür). Boşken analitik kapalıdır.
 analyticsUrl=
 analyticsKey=
+
+# Reklam ölçümü (Meta ve TikTok). Boşsa uygulama sunucudaki app_config değerlerini kullanır; ikisi de boşsa ölçüm yoktur.
+# Meta: developers.facebook.com → uygulama → Ayarlar → Temel (Uygulama Kimliği) ve Gelişmiş (İstemci Belirteci).
+# TikTok: Events Manager → uygulama → TikTok App ID ve SDK erişim belirteci.
+metaAppId=
+metaClientToken=
+tiktokAppId=
+tiktokAccessToken=

@@ -72,6 +72,7 @@ enum AppError: LocalizedError {
       switch code {
       case "underage": return "Unposed yalnızca 18 yaş ve üzeri içindir."
       case "invalid_name": return "Adını yaz; profilinde bu görünecek."
+      case "invalid_name_digits": return NameDigits.message
       case "invalid_birth_date", "invalid_birth_year": return "Doğum tarihini gün, ay ve yıl olarak yaz; örneğin 07 03 2001."
       case "invalid_gender": return "Cinsiyet seçeneklerinden birine dokun."
       case "invalid_invite": return "Bu davet kodu geçerli değil."

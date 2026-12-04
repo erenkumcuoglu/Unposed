@@ -148,6 +148,11 @@ fun ProfileScreen() {
           ListRow("Bildirimler", if (notificationsOn) "Açık" else if (notificationsAsked) "Kapalı" else "Aç") { notificationSheet = true }
           RowDivider()
         }
+        if (com.omegadijital.unposed.core.AdMeasurement.configured) {
+          val ads = com.omegadijital.unposed.core.AdMeasurement
+          ListRow("Reklam ölçümü", if (ads.enabled) "Açık" else "Kapalı") { if (ads.enabled) ads.setEnabled(false) else ads.ask() }
+          RowDivider()
+        }
         if (app.lock.available) {
           ListRow("Uygulama kilidi", if (app.lock.enabled) "Açık" else "Kapalı") { scope.launch { app.lock.setEnabled(!app.lock.enabled) } }
           RowDivider()

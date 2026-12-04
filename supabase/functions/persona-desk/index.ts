@@ -12,6 +12,7 @@
 // Ortam değişkenleri: CMS_URL, CMS_ANON_KEY (CMS'in herkese açık anahtarı), PANEL_ORIGINS (virgüllü),
 // UNPOSED_PUBLIC_URL (imzalı adreslerin tarayıcıdan açılacak kökü; yerelde gerekli),
 // PERSONA_WORKER_KEY (Mac'teki üretim işçisinin anahtarı; yoksa işçi kapısı kapalıdır).
+// CMS_KPI_TOKEN (CMS kırılım listesi için özet anahtarı; yoksa segments 503 döner).
 // SUPABASE_URL ve SUPABASE_SERVICE_ROLE_KEY Supabase tarafından sağlanır.
 //
 // İkinci kapı: üretim işçisi (Eren'in Mac'i, karar günlüğü 2026-12-01). `x-worker-key` başlığıyla gelir,
@@ -543,7 +544,34 @@ async function handle(mod: Mod, b: Body): Promise<unknown> {
         p_desc: b.desc !== false,
         p_limit: Math.min(Math.max(Number(b.limit) || 50, 1), 500),
         p_offset: Math.max(Number(b.offset) || 0, 0),
+        p_age_group: pick(b.age_group, ['18-24', '25-34', '35-44', '45+'] as const),
       })
+    }
+    // Kırılım (CMS, Eren 2026-12-04): CMS'ten hesap listesi özet anahtarıyla gelir, birleştirme burada, panele yalnız sayılar.
+    // İzleyici moderator()'da 403 alır.
+    case 'segments': {
+      const kind = b.kind === 'active' ? 'active' : 'funnel'
+      const by = ['gender', 'age', 'city'].includes(b.by as string) ? b.by : null
+      if (!by) throw new HttpError(400, 'bad_request')
+      const token = Deno.env.get('CMS_KPI_TOKEN') ?? ''
+      if (!token) throw new HttpError(503, 'segments_not_configured')
+      const res = await fetch(`${CMS_URL}/rest/v1/rpc/segment_members_with_token`, {
+        method: 'POST',
+        headers: { apikey: CMS_ANON_KEY, Authorization: `Bearer ${CMS_ANON_KEY}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          p_token: token, p_app: 'unposed', p_env: b.env === 'dev' ? 'dev' : 'prod',
+          p_days: Math.min(Math.max(Number(b.days) || 30, 1), 400), p_kind: kind, p_funnel: str(b.funnel),
+        }),
+      })
+      if (!res.ok) {
+        console.error('segment_members_with_token', res.status, await res.text())
+        throw new HttpError(502, 'cms_unreachable')
+      }
+      const src = (await res.json()) as { steps?: { ord: number; name: string; label: string | null }[]; members: unknown[]; unknown: number | number[] }
+      const out = await rpc<Record<string, unknown>>('segment_breakdown', {
+        p_members: src.members, p_by: by, p_kind: kind, p_nsteps: kind === 'funnel' ? (src.steps?.length ?? 1) : 1,
+      })
+      return { ...out, kind, steps: src.steps ?? null, unknown_installs: src.unknown }
     }
 
     default:

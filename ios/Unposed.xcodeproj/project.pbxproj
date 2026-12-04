@@ -10,6 +10,8 @@
 		A10000000000000000000101 /* Supabase in Frameworks */ = {isa = PBXBuildFile; productRef = A10000000000000000000301 /* Supabase */; };
 		A10000000000000000000102 /* RevenueCat in Frameworks */ = {isa = PBXBuildFile; productRef = A10000000000000000000302 /* RevenueCat */; };
 		A10000000000000000000103 /* OmegaAnalytics in Frameworks */ = {isa = PBXBuildFile; productRef = A10000000000000000000303 /* OmegaAnalytics */; };
+		A10000000000000000000104 /* FacebookCore in Frameworks */ = {isa = PBXBuildFile; productRef = A10000000000000000000304 /* FacebookCore */; };
+		A10000000000000000000105 /* TikTokBusinessSDK in Frameworks */ = {isa = PBXBuildFile; productRef = A10000000000000000000305 /* TikTokBusinessSDK */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -32,6 +34,8 @@
 				A10000000000000000000101 /* Supabase in Frameworks */,
 				A10000000000000000000102 /* RevenueCat in Frameworks */,
 				A10000000000000000000103 /* OmegaAnalytics in Frameworks */,
+				A10000000000000000000104 /* FacebookCore in Frameworks */,
+				A10000000000000000000105 /* TikTokBusinessSDK in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -89,6 +93,8 @@
 				A10000000000000000000301 /* Supabase */,
 				A10000000000000000000302 /* RevenueCat */,
 				A10000000000000000000303 /* OmegaAnalytics */,
+				A10000000000000000000304 /* FacebookCore */,
+				A10000000000000000000305 /* TikTokBusinessSDK */,
 			);
 			productName = Unposed;
 			productReference = A10000000000000000000001 /* Unposed.app */;
@@ -122,6 +128,8 @@
 				A10000000000000000000201 /* XCRemoteSwiftPackageReference "supabase-swift" */,
 				A10000000000000000000202 /* XCRemoteSwiftPackageReference "purchases-ios-spm" */,
 				A10000000000000000000203 /* XCRemoteSwiftPackageReference "Omega-AppStudio-Swift" */,
+				A10000000000000000000204 /* XCRemoteSwiftPackageReference "facebook-ios-sdk" */,
+				A10000000000000000000205 /* XCRemoteSwiftPackageReference "tiktok-business-ios-sdk" */,
 			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = A10000000000000000000042 /* Products */;
@@ -228,6 +236,22 @@
 				kind = branch;
 			};
 		};
+		A10000000000000000000204 /* XCRemoteSwiftPackageReference "facebook-ios-sdk" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/facebook/facebook-ios-sdk";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 19.0.0;
+			};
+		};
+		A10000000000000000000205 /* XCRemoteSwiftPackageReference "tiktok-business-ios-sdk" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/tiktok/tiktok-business-ios-sdk";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 1.7.0;
+			};
+		};
 /* End XCRemoteSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
@@ -245,6 +269,16 @@
 			isa = XCSwiftPackageProductDependency;
 			package = A10000000000000000000203 /* XCRemoteSwiftPackageReference "Omega-AppStudio-Swift" */;
 			productName = OmegaAnalytics;
+		};
+		A10000000000000000000304 /* FacebookCore */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = A10000000000000000000204 /* XCRemoteSwiftPackageReference "facebook-ios-sdk" */;
+			productName = FacebookCore;
+		};
+		A10000000000000000000305 /* TikTokBusinessSDK */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = A10000000000000000000205 /* XCRemoteSwiftPackageReference "tiktok-business-ios-sdk" */;
+			productName = TikTokBusinessSDK;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};

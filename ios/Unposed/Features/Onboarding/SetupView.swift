@@ -30,7 +30,10 @@ struct SetupView: View {
           FieldLabel(title: "Adın") {
             UnposedTextField(placeholder: "Zeynep", text: $name).focused($focus, equals: .name)
               .textContentType(.givenName).submitLabel(.next).onSubmit { focus = .day }
-              .onChange(of: name) { _, v in if v.count > 34 { name = String(v.prefix(34)) } }
+              .onChange(of: name) { _, v in
+                if v.count > 34 { name = String(v.prefix(34)) }
+                error = NameDigits.invalid(name) ? NameDigits.message : ""
+              }
           }
           FieldLabel(title: "Doğum tarihin") {
             VStack(alignment: .leading, spacing: 8) {
@@ -72,12 +75,13 @@ struct SetupView: View {
       .buttonStyle(.pill(.accent)).disabled(busy)
     }
     .padding(.horizontal, 24).padding(.bottom, 16)
-    .onChange(of: [name, day, month, year, invite, gender?.rawValue ?? ""]) { error = "" }
+    .onChange(of: [day, month, year, invite, gender?.rawValue ?? ""]) { error = "" }
   }
 
   private func submit() {
     let n = name.trimmingCharacters(in: .whitespacesAndNewlines)
     guard !n.isEmpty else { return error = "Adını yaz; profilinde bu görünecek." }
+    guard !NameDigits.invalid(n) else { return error = NameDigits.message }
     let cal = Self.calendar
     guard let d = Int(day), let m = Int(month), let y = Int(year), year.count == 4,
           let birth = cal.date(from: DateComponents(year: y, month: m, day: d)),
@@ -95,6 +99,7 @@ struct SetupView: View {
         let code = invite.trimmingCharacters(in: .whitespaces)
         let s = try await API.completeOnboarding(name: n, birthDate: String(format: "%04d-%02d-%02d", y, m, d), gender: g, inviteCode: code.isEmpty ? nil : code)
         Telemetry.step(.profile)
+        AdMeasurement.shared.registrationCompleted()
         model.apply(s)
       } catch {
         self.error = AppError.from(error).errorDescription ?? ""

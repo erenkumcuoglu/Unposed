@@ -184,6 +184,7 @@ fun CameraScreen(onClose: () -> Unit, chatSend: (suspend (FramePipeline.Output) 
       app.apply(state)
       // Ürünün ana eylemi (app-profile.yaml → metrics.core_action: anlık fotoğraf yayınlandı).
       com.omegadijital.unposed.core.Analytics.track("core_action_completed", mapOf("action" to "photo_posted"))
+      com.omegadijital.unposed.core.AdMeasurement.photoPosted()
       // Bildirim izni açılışta değil, ilk kare paylaşıldıktan sonra sorulur (bildirim-tasarim.md).
       if (com.omegadijital.unposed.core.Push.configured && !com.omegadijital.unposed.core.Push.permitted(context) &&
         !context.getSharedPreferences("unposed", 0).getBoolean("notifications.asked", false)) app.askPushPermission = true

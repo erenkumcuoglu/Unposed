@@ -92,6 +92,7 @@ final class AppModel {
 
   func apply(_ s: AppState) {
     state = s
+    AdMeasurement.shared.update(config: s.config)
     MediaStore.shared.ownerPrefix = s.profile.map { $0.id.uuidString.lowercased() + "/" }
     if let id = s.profile?.id, identified != id {
       Store.shared.identify(id); identified = id; Telemetry.identify(id)

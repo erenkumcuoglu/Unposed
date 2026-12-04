@@ -138,6 +138,11 @@ enum API {
     struct P: Encodable { let p_token: String; let p_platform = "ios"; let p_env: String }
     try await call { try await db.rpc("register_push", params: P(p_token: token, p_env: env)).execute() }
   }
+  /// Reklam ölçümü rıza kaydı (ispat için; her verme ve geri almada bir satır).
+  static func recordAdConsent(granted: Bool, version: String) async throws {
+    struct P: Encodable { let p_platform = "ios"; let p_granted: Bool; let p_text_version: String }
+    try await call { try await db.rpc("record_ad_consent", params: P(p_granted: granted, p_text_version: version)).execute() }
+  }
   static func unregisterPush(token: String) async throws {
     struct P: Encodable { let p_token: String }
     try await call { try await db.rpc("unregister_push", params: P(p_token: token)).execute() }
@@ -184,13 +189,15 @@ enum API {
     try await call { _ = try await db.rpc("unblock_user", params: P(p_user: user)).execute() }
   }
 
-  /// Apple belirtecini iptal eder (edge function: apple-revoke). Hata yutulur; hesap silme yine sürer.
+  /// Apple belirtecini iptal eder (edge function: apple-revoke). Başarısızlık hesap silmeyi durdurmaz;
+  /// sistem günlüğüne ve kullanım analitiğine (error_shown, apple_revoke_failed) düşer ki fark edilsin.
   static func revokeApple(code: String) async {
     struct B: Encodable { let code: String }
     do { try await db.functions.invoke("apple-revoke", options: .init(body: B(code: code))) } catch {
-      #if DEBUG
-      print("apple-revoke:", error)
-      #endif
+      let detail: String
+      if case let FunctionsError.httpError(status, _) = error { detail = "http \(status)" } else { detail = "network" }
+      Log.auth.error("apple-revoke failed: \(detail, privacy: .public)")
+      Telemetry.errorShown("apple_revoke_failed", screen: "delete_account")
     }
   }
 

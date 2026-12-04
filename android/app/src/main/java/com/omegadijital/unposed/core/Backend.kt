@@ -55,6 +55,7 @@ sealed class AppError(message: String?) : Exception(message) {
       is Server -> when (serverCode) {
         "underage" -> "Unposed yalnızca 18 yaş ve üzeri içindir."
         "invalid_name" -> "Adını yaz; profilinde bu görünecek."
+        "invalid_name_digits" -> "Adında art arda rakam olamaz."
         "invalid_birth_date" -> "Doğum tarihini gün, ay ve yıl olarak yaz; örneğin 07 03 2001."
         "invalid_gender" -> "Cinsiyet seçeneklerinden birine dokun."
         "invalid_invite" -> "Bu davet kodu geçerli değil."

@@ -15,6 +15,11 @@ enum AppInfo {
   static var revenueCatKey: String? { value("UnposedRevenueCatKey") }
   static var analyticsURL: URL? { value("UnposedAnalyticsURL").flatMap(URL.init(string:)) }
   static var analyticsKey: String? { value("UnposedAnalyticsKey") }
+  // Reklam ölçümü (Meta, TikTok): boşsa SDK hiç başlatılmaz (Core/AdMeasurement.swift).
+  static var metaAppID: String? { value("FacebookAppID") }
+  static var metaClientToken: String? { value("FacebookClientToken") }
+  static var tiktokAppID: String? { value("UnposedTikTokAppID") }
+  static var tiktokAccessToken: String? { value("UnposedTikTokAccessToken") }
 
   static func web(_ path: String) -> URL { webRoot.appending(path: path) }
 

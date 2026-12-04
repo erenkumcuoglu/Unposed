@@ -77,7 +77,9 @@ fun SetupScreen() {
     scope.launch {
       try {
         val code = invite.trim()
-        app.apply(Api.completeOnboarding(n, birth.toString(), g, code.ifEmpty { null }))
+        val state = Api.completeOnboarding(n, birth.toString(), g, code.ifEmpty { null })
+        com.omegadijital.unposed.core.AdMeasurement.registrationCompleted()
+        app.apply(state)
       } catch (e: Throwable) {
         error = AppError.from(e).description ?: ""
       }

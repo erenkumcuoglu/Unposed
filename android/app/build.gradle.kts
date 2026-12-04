@@ -43,6 +43,11 @@ android {
     buildConfigField("String", "GOOGLE_WEB_CLIENT_ID", quoted(secret("googleWebClientId")))
     buildConfigField("String", "REVENUECAT_API_KEY", quoted(secret("revenueCatApiKey")))
     buildConfigField("boolean", "PUSH_CONFIGURED", pushConfigured.toString())
+    // Reklam ölçümü kimlikleri; boşsa sunucudaki app_config (meta_app_id, meta_client_token, tiktok_app_id, tiktok_sdk_token).
+    buildConfigField("String", "META_APP_ID", quoted(secret("metaAppId")))
+    buildConfigField("String", "META_CLIENT_TOKEN", quoted(secret("metaClientToken")))
+    buildConfigField("String", "TIKTOK_APP_ID", quoted(secret("tiktokAppId")))
+    buildConfigField("String", "TIKTOK_ACCESS_TOKEN", quoted(secret("tiktokAccessToken")))
     // Apple ile Giriş (Supabase OAuth web akışı) dönüş adresi: unposed://auth-callback
     manifestPlaceholders["authScheme"] = "unposed"
   }
@@ -139,6 +144,10 @@ dependencies {
   implementation("io.github.jan-tennert.supabase:realtime-kt")
   implementation("io.ktor:ktor-client-okhttp:3.1.2")
   implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.8.1")
+
+  // Reklam ölçümü (Eren 2026-12-04): yalnız kullanıcı kayıttan sonraki ekranda "Evet" derse başlatılır.
+  implementation("com.facebook.android:facebook-core:19.0.1")
+  implementation("com.github.tiktok:tiktok-business-android-sdk:1.7.1")
 
   // Yalnızca uygulama içi kamera (galeri yok)
   val camerax = "1.4.2"

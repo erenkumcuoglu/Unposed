@@ -24,7 +24,10 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -89,6 +92,14 @@ fun RootScreen() {
       val last = remember { app.celebration }
       (app.celebration ?: last)?.let { CelebrationScreen(it) }
     }
+    // Reklam ölçümü rızası: kayıt bitip ana ekrana gelindikten sonra bir kez (kimlik girilmemişse hiç görünmez).
+    var adAskReady by remember { mutableStateOf(false) }
+    LaunchedEffect(app.phase) { if (app.phase == Phase.Main) { delay(1000); adAskReady = true } }
+    AnimatedVisibility(
+      app.phase == Phase.Main && (com.omegadijital.unposed.core.AdMeasurement.asking ||
+        (adAskReady && com.omegadijital.unposed.core.AdMeasurement.shouldAsk)),
+      enter = fadeIn(Motion.ease()), exit = fadeOut(Motion.ease()),
+    ) { com.omegadijital.unposed.features.onboarding.AdConsentScreen() }
     ToastHost()
     if (app.lock.enabled && app.lock.locked) LockScreen()
   }

@@ -19,6 +19,7 @@ struct MainView: View {
   @State private var viewer: ViewerRequest?
   @State private var reachBadge = 0
   @State private var chat: ChatTarget?
+  @State private var adConsent = false
 
   var body: some View {
     ZStack(alignment: .bottom) {
@@ -65,6 +66,12 @@ struct MainView: View {
       Push.shared.deliverPending()
     }
     .onDisappear { Push.shared.onOpen = nil }
+    .task {
+      // Reklam ölçümü rızası: kayıt bittikten sonra bir kez (anahtarlar girilmemişse hiç sorulmaz).
+      try? await Task.sleep(for: .seconds(1))
+      if AdMeasurement.shared.shouldAsk { adConsent = true }
+    }
+    .fullScreenCover(isPresented: $adConsent) { AdConsentView { adConsent = false } }
     .task(id: app.revision) { await refreshBadges() }
     .task(id: app.chatRevision) { await refreshState() }
     .task { await listenConversations() }

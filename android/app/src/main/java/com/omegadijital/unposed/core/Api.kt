@@ -45,6 +45,10 @@ object Api {
   suspend fun registerPush(token: String, env: String) =
     rpcUnit("register_push", buildJsonObject { put("p_token", token); put("p_platform", "android"); put("p_env", env) })
 
+  /** Reklam ölçümü rıza kaydı (ispat için; her verme ve geri almada bir satır). */
+  suspend fun recordAdConsent(granted: Boolean, version: String) =
+    rpcUnit("record_ad_consent", buildJsonObject { put("p_platform", "android"); put("p_granted", granted); put("p_text_version", version) })
+
   suspend fun unregisterPush(token: String) = rpcUnit("unregister_push", buildJsonObject { put("p_token", token) })
 
   suspend fun myReferrals(): Referrals = rpc("my_referrals")

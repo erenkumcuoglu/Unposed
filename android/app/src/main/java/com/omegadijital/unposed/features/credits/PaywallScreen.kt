@@ -193,6 +193,7 @@ fun PaywallScreen(context: PaywallContext) {
               "purchase_completed",
               mapOf("product_id" to p.productId, "price" to price?.first, "currency" to price?.second, "is_trial" to false),
             )
+            com.omegadijital.unposed.core.AdMeasurement.purchased(price?.first, price?.second)
             // Krediyi sunucu yazar (RevenueCat webhook); bakiye artana kadar kısa aralıklarla tazelenir.
             var added = 0
             repeat(10) {

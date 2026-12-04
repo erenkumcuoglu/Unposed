@@ -17,7 +17,8 @@ grep -q 'package="social.revolutions.unposed"' "$M" || bad "paket kimliği socia
 grep -q 'android:versionCode="1"' "$M" && grep -q 'android:versionName="1.0.0"' "$M" || echo "  Not: sürüm 1.0.0 (1) değil: $(grep -oE 'versionCode="[0-9]+"|versionName="[^"]*"' "$M" | tr '\n' ' ')"
 grep -q 'android:targetSdkVersion="36"' "$M" || bad "hedef API 36 değil"
 grep -q 'android:debuggable="true"' "$M" && bad "debuggable açık"
-grep -q 'permission.AD_ID' "$M" && bad "reklam kimliği izni var"
+# Reklam ölçümü (Eren 2026-12-04): AD_ID izni bilerek var; Play Console'da "Reklam kimliği" beyanı "Evet, analiz/reklam" olmalı.
+grep -q 'permission.AD_ID' "$M" || bad "reklam kimliği izni yok (reklam ölçümü için gerekli)"
 echo "İzinler:"; grep -oE 'uses-permission[^>]*android:name="[^"]*"' "$M" | grep -oE '"[^"]*"$' | tr -d '"' | sed 's/^/  /'
 T="$(mktemp -d)"; unzip -q "$AAB" -d "$T"
 grep -rlaE "service_role|sk_live|BEGIN (RSA |EC )?PRIVATE KEY|storePassword|keyPassword|10\.0\.2\.2|Geliştirici girişi" "$T" >/dev/null && bad "pakette gizli anahtar ya da geliştirme kalıntısı var"

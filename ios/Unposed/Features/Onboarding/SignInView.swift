@@ -17,8 +17,11 @@ struct SignInView: View {
         .padding(.bottom, 28)
       Button { run(SocialAuth.signInWithApple) } label: { Label("Apple ile devam et", systemImage: "apple.logo") }
         .buttonStyle(.pill(.paper))
-      Button { run(SocialAuth.signInWithGoogle) } label: { Label("Google ile devam et", systemImage: "g.circle") }
-        .buttonStyle(.pill(.ghost)).padding(.top, 12)
+      // Google istemci kimliği girilmemiş derlemede düğme hiç görünmez (Apple 2.1: çalışmayan düğme olmaz).
+      if AppInfo.googleClientID != nil {
+        Button { run(SocialAuth.signInWithGoogle) } label: { Label("Google ile devam et", systemImage: "g.circle") }
+          .buttonStyle(.pill(.ghost)).padding(.top, 12)
+      }
       #if DEBUG
       DevSignInButton(busy: $busy).padding(.top, 12)
       #endif

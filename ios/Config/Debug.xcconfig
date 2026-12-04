@@ -10,6 +10,8 @@ SUPABASE_ANON_KEY = eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZS1
 
 // Gerçek cihazda yerel sunucuya bağlanırken iOS bu açıklamayla yerel ağ izni sorar (yalnızca hata ayıklama).
 LOCAL_NETWORK_USAGE = Geliştirme sırasında bu bilgisayardaki deneme sunucusuna bağlanmak için.
+// Yalnız hata ayıklama derlemesinin Info.plist'ine girer; yayın derlemesinde yerel ağ izni yok.
+INFOPLIST_KEY_NSLocalNetworkUsageDescription = $(LOCAL_NETWORK_USAGE)
 
 SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG $(inherited)
 SWIFT_OPTIMIZATION_LEVEL = -Onone

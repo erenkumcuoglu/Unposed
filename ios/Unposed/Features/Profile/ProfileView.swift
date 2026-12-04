@@ -9,12 +9,14 @@ struct ProfileView: View {
   @Environment(\.scenePhase) private var scenePhase
   @State private var confirmSignOut = false
   @State private var blocked = false
+  @State private var adDetails = false
   @State private var deleting = false
   @State private var captioning = false
   @State private var confirmPhotoDelete = false
   @State private var busy = false
   @State private var notifications: UNAuthorizationStatus?
   @State private var notificationSheet = false
+  @State private var ads = AdMeasurement.shared
 
   var body: some View {
     let p = app.profile
@@ -55,6 +57,10 @@ struct ProfileView: View {
           // Push sağlayıcısı bağlanana kadar gizli (yayın oturumu, Android ile aynı; 2026-12-02).
           if AppInfo.pushEnabled {
             Button { notificationSheet = true } label: { row("Bildirimler", detail: notificationLabel) }
+            divider
+          }
+          if ads.configured {
+            Button { Task { await toggleAds() } } label: { row("Reklam ölçümü", detail: ads.enabled ? "Açık" : "Kapalı") }
             divider
           }
           if app.lock.available {
@@ -103,6 +109,7 @@ struct ProfileView: View {
       }
     } message: { Text(PhotoDeleteCopy.message) }
     .sheet(isPresented: $blocked) { BlockedSheet() }
+    .sheet(isPresented: $adDetails) { AdConsentDetailsView { Task { await enableAds() } } }
     .sheet(isPresented: $notificationSheet, onDismiss: { Task { notifications = await UNUserNotificationCenter.current().notificationSettings().authorizationStatus } }) { NotificationsSheet() }
     .sheet(isPresented: $deleting) { DeleteAccountSheet() }
     .task(id: scenePhase) { notifications = await UNUserNotificationCenter.current().notificationSettings().authorizationStatus }
@@ -168,6 +175,19 @@ struct ProfileView: View {
     case .authorized, .provisional, .ephemeral: "Açık"
     case .denied: "Kapalı"
     default: "Aç"
+    }
+  }
+
+  /// Reklam ölçümü: kapatınca olay gönderimi durur. Sistem ayarında izin kapalıysa Ayarlar açılır.
+  private func toggleAds() async {
+    // Açarken önce tam metin gösterilir (rıza bilgilendirilmiş olmalı); kapatmak tek dokunuş.
+    if !ads.enabled { adDetails = true; return }
+    _ = await ads.setEnabled(false)
+  }
+
+  private func enableAds() async {
+    if !(await ads.setEnabled(true)) {
+      openURL(URL(string: UIApplication.openSettingsURLString)!)
     }
   }
 

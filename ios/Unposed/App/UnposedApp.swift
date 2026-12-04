@@ -5,7 +5,10 @@ struct UnposedApp: App {
   @UIApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
   @State private var model = AppModel()
 
-  init() { Telemetry.configure() }
+  init() {
+    Telemetry.configure()
+    Task { @MainActor in AdMeasurement.shared.resume() }
+  }
 
   var body: some Scene {
     WindowGroup {

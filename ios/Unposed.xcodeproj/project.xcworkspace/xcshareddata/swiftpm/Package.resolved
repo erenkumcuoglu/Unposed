@@ -1,6 +1,15 @@
 {
-  "originHash" : "9f7c80c50a4a4c60135707ab1efc792153c9f25ccbabea2eba14cca4215ca2f7",
+  "originHash" : "fbd1dbfc2e1ec978dd80f5b194853e93d7a3dc362d5238bf12e015ba4716f8af",
   "pins" : [
+    {
+      "identity" : "facebook-ios-sdk",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/facebook/facebook-ios-sdk",
+      "state" : {
+        "revision" : "7c3fb7856063fa1074d330616f4070f2ed10a49b",
+        "version" : "19.0.1"
+      }
+    },
     {
       "identity" : "omega-appstudio-swift",
       "kind" : "remoteSourceControl",
@@ -71,6 +80,15 @@
       "state" : {
         "revision" : "bff4b6903cdc99dda49649dd52f46c11cfd3ed50",
         "version" : "1.8.0"
+      }
+    },
+    {
+      "identity" : "tiktok-business-ios-sdk",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/tiktok/tiktok-business-ios-sdk",
+      "state" : {
+        "revision" : "2a3a35560c2c0547f74869c58160946e29c0932c",
+        "version" : "1.7.2"
       }
     },
     {

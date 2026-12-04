@@ -174,6 +174,7 @@ struct CameraView: View {
       let before = model.state?.balance ?? 0
       var state = try await API.createPhoto(id: id, clientCheck: shot.check)
       Telemetry.photoPosted()
+      AdMeasurement.shared.photoPosted()
       Task { await Push.shared.askIfNeeded() } // izin ilk kareden sonra sorulur (k18)
       let n = caption.trimmingCharacters(in: .whitespacesAndNewlines)
       if mood != nil || !n.isEmpty {

@@ -1,5 +1,12 @@
 import Foundation
 import OmegaAnalytics
+import os
+
+/// Sistem günlüğü (Console.app; kişisel veri yazılmaz).
+enum Log {
+  static let auth = Logger(subsystem: "social.revolutions.unposed", category: "auth")
+  static let ads = Logger(subsystem: "social.revolutions.unposed", category: "ads")
+}
 
 /// Kullanım analitiği (OmegaAnalytics → CMS ingest; cms/docs/ingest-sozlesmesi.md). Üçüncü taraf yok.
 /// Olay adları ve props CMS kayıt defteriyle ve Android'le aynı (ortak not: android-analitik.md); yeni olay yok.
@@ -47,4 +54,8 @@ enum Telemetry {
   }
   static func photoPosted() { Analytics.track("core_action_completed", ["action": "photo_posted"]) }
   static func inviteShared() { Analytics.track("share_tapped", ["content_type": "invite"]) }
+  /// Kullanıcıya yansımayan ama izlenmesi gereken hatalar (ör. Apple belirteç iptali).
+  static func errorShown(_ code: String, screen: String) {
+    Analytics.track("error_shown", ["error_code": .string(code), "screen": .string(screen)])
+  }
 }

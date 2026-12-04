@@ -116,6 +116,7 @@ class AppModel(context: Context) {
 
   fun apply(s: AppState) {
     state = s
+    com.omegadijital.unposed.core.AdMeasurement.update(s.config)
     MediaStore.ownerPrefix = s.profile?.let { it.id.lowercase() + "/" }
     s.profile?.let { p ->
       scope.launch { com.omegadijital.unposed.core.Store.identify(p.id.lowercase()) }

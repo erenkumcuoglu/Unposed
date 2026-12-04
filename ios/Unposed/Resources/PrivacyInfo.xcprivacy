@@ -1,7 +1,8 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <!--
-  Unposed gizlilik bildirimi. Takip yok, reklam yok, üçüncü parti analitik yok (kullanım analitiği stüdyonun kendi sunucusunda).
+  Unposed gizlilik bildirimi. Reklam ölçümü (Meta, TikTok) yalnız ATT izniyle: izin verenin cihaz kimliği, kayıt/ilk kare/satın alma
+  olayları ölçüm için paylaşılır (takip). Kullanım analitiği stüdyonun kendi sunucusunda.
   Toplanan her veri hesaba bağlıdır. Amaç App Functionality; kimlikler ve kullanım verisinde ayrıca Analytics.
   Satırlar legal/magaza-veri-beyanlari.md 2. bölümdeki "Evet" satırlarıyla birebir aynıdır.
   Mağaza veri beyanı (App Privacy) bununla tutarlı olmalı: legal/ ve docs/release/.
@@ -10,7 +11,7 @@
 <plist version="1.0">
 <dict>
 	<key>NSPrivacyTracking</key>
-	<false/>
+	<true/>
 	<key>NSPrivacyTrackingDomains</key>
 	<array/>
 	<key>NSPrivacyCollectedDataTypes</key>
@@ -40,15 +41,15 @@
 		<dict>
 			<key>NSPrivacyCollectedDataType</key><string>NSPrivacyCollectedDataTypeDeviceID</string>
 			<key>NSPrivacyCollectedDataTypeLinked</key><true/>
-			<key>NSPrivacyCollectedDataTypeTracking</key><false/>
-			<key>NSPrivacyCollectedDataTypePurposes</key><array><string>NSPrivacyCollectedDataTypePurposeAppFunctionality</string><string>NSPrivacyCollectedDataTypePurposeAnalytics</string></array>
+			<key>NSPrivacyCollectedDataTypeTracking</key><true/>
+			<key>NSPrivacyCollectedDataTypePurposes</key><array><string>NSPrivacyCollectedDataTypePurposeAppFunctionality</string><string>NSPrivacyCollectedDataTypePurposeAnalytics</string><string>NSPrivacyCollectedDataTypePurposeDeveloperAdvertising</string></array>
 		</dict>
 		<!-- Görüntüleme, beğeni, günlük kullanım ve kullanım olayları -->
 		<dict>
 			<key>NSPrivacyCollectedDataType</key><string>NSPrivacyCollectedDataTypeProductInteraction</string>
 			<key>NSPrivacyCollectedDataTypeLinked</key><true/>
-			<key>NSPrivacyCollectedDataTypeTracking</key><false/>
-			<key>NSPrivacyCollectedDataTypePurposes</key><array><string>NSPrivacyCollectedDataTypePurposeAppFunctionality</string><string>NSPrivacyCollectedDataTypePurposeAnalytics</string></array>
+			<key>NSPrivacyCollectedDataTypeTracking</key><true/>
+			<key>NSPrivacyCollectedDataTypePurposes</key><array><string>NSPrivacyCollectedDataTypePurposeAppFunctionality</string><string>NSPrivacyCollectedDataTypePurposeAnalytics</string><string>NSPrivacyCollectedDataTypePurposeDeveloperAdvertising</string></array>
 		</dict>
 		<!-- Yaklaşık konum: yalnızca il saklanır -->
 		<dict>
@@ -82,8 +83,8 @@
 		<dict>
 			<key>NSPrivacyCollectedDataType</key><string>NSPrivacyCollectedDataTypePurchaseHistory</string>
 			<key>NSPrivacyCollectedDataTypeLinked</key><true/>
-			<key>NSPrivacyCollectedDataTypeTracking</key><false/>
-			<key>NSPrivacyCollectedDataTypePurposes</key><array><string>NSPrivacyCollectedDataTypePurposeAppFunctionality</string></array>
+			<key>NSPrivacyCollectedDataTypeTracking</key><true/>
+			<key>NSPrivacyCollectedDataTypePurposes</key><array><string>NSPrivacyCollectedDataTypePurposeAppFunctionality</string><string>NSPrivacyCollectedDataTypePurposeDeveloperAdvertising</string></array>
 		</dict>
 		<!-- Doğum tarihi ve cinsiyet beyanı -->
 		<dict>

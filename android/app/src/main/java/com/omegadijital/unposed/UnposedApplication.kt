@@ -12,6 +12,7 @@ class UnposedApplication : Application() {
     com.omegadijital.unposed.core.Analytics.start(this)
     com.omegadijital.unposed.core.Store.start(this)
     com.omegadijital.unposed.core.Push.start(this)
+    com.omegadijital.unposed.core.AdMeasurement.init(this)
     model = AppModel(this)
     model.start()
   }

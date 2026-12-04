@@ -38,3 +38,25 @@ enum ContactFilter {
     s.range(of: pattern, options: .regularExpression) != nil
   }
 }
+
+/// Görünen adda telefon numarası olmasın: sunucudaki kuralın aynısı (private.name_has_phone_digits).
+/// Boşluk . - _ ( ) + / atıldıktan sonra iki rakam yan yana ya da toplam ikiden fazla rakam varsa geçersiz.
+/// Her Unicode rakamı sayılır (tam genişlik, Arapça-Hint vb.). Son söz sunucuda.
+enum NameDigits {
+  static let message = "Adında art arda rakam olamaz."
+
+  static func invalid(_ name: String) -> Bool {
+    let skip = CharacterSet.whitespacesAndNewlines.union(CharacterSet(charactersIn: ".-_()+/"))
+    let scalars = name.precomposedStringWithCompatibilityMapping.unicodeScalars.filter { !skip.contains($0) }
+    var total = 0, run = 0
+    for u in scalars {
+      if u.properties.numericType == .decimal {
+        total += 1; run += 1
+        if run >= 2 || total > 2 { return true }
+      } else {
+        run = 0
+      }
+    }
+    return false
+  }
+}
