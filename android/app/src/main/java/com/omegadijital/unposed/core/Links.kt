@@ -12,7 +12,7 @@ object Links {
   const val COMMUNITY = "$WEB_ROOT/topluluk-kurallari/"
 
   /** Destek e-postası (app-profile.yaml → support.email). Eren belirleyecek; boşken Profil'de Destek satırı görünmez (iOS ile aynı). */
-  const val SUPPORT_EMAIL = "olly@revolutions.social"
+  const val SUPPORT_EMAIL = "unposed@revolutions.social"
 
   fun invite(code: String) = "$WEB_ROOT/d/$code"
 }
